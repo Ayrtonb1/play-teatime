@@ -5,7 +5,6 @@
 :root{color-scheme:dark;--navy:#07162c;--white:#fffdf6;--muted:#b8cce6;--amber:#ffd27d;--rule:#a6c7fa33;--panel:#0f3879;--light:#1662b0;--dark:#061f49;--line:#73bfff;font:100% DM,Arial,sans-serif;background:var(--navy);color:var(--white)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 24%,#163569 0,transparent 72%),linear-gradient(#0b1d3a,#061327);-webkit-font-smoothing:antialiased}
-body.rare{--panel:#3e296e;--light:#7453ad;--dark:#211742;--line:#c3aaf9;background:radial-gradient(ellipse at 50% 30%,#332452,transparent 70%),#0d1228}
 button,a,input,select{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,a{font-weight:600;text-decoration:none;cursor:pointer}
 button{padding:0;display:inline-flex;justify-content:center;align-items:center;gap:.5em;background:none;border:0;transition:color .15s,background-color .15s,transform .15s}
@@ -19,7 +18,7 @@ header{background:#06142bee;border-bottom:1px solid var(--rule)}
 .bar{height:83px;display:grid;grid-template-columns:1fr auto 1fr}
 .brand,nav,.tools,.heading,.modes,.top,.tabs,.score,.date,.actions,.ops,.rack,.example,.answer,.proof,.work,#below,#below span,.stats div,.start,footer div,#questions{display:flex;align-items:center}
 .brand{gap:.26em;font:750 2.4rem Brand,Georgia,serif;letter-spacing:-.055em;justify-self:start;font-variation-settings:"opsz" 72}
-.brand img{width:1em}
+.brand img{width:1.34em;filter:drop-shadow(0 0 1px #fff9)}
 nav{gap:40px}
 nav button,.tabs button{height:100%;position:relative;color:var(--muted);font-weight:600;font-size:1.05rem}
 nav button[aria-pressed=true],.tabs button[aria-pressed=true]{color:var(--white)}
@@ -36,7 +35,6 @@ main{flex:1;padding:clamp(24px,5.4vh,68px) 0 40px}
 .modes{padding:3px;background:#061329;border:1px solid #718fb358;border-radius:7px}
 .modes button{height:33px;min-width:87px;padding:0 16px;font-size:.94rem;color:var(--muted);border-radius:4px}
 .modes button[aria-pressed=true]{background:#2c4e7a;box-shadow:inset 0 1px #ffffff26;color:white}
-.rare .modes button[aria-pressed=true]{background:#594582}
 .stage{isolation:isolate;position:relative;border:1px solid #b0d5ff73;box-shadow:0 20px 42px #0003,inset 0 1px 0 #b7d4ff57,0 3px 0 #031226;border-radius:11px;overflow:hidden;background:radial-gradient(ellipse 55% 105% at 80% 54%,var(--light),transparent 89%),linear-gradient(115deg,var(--panel) 0,var(--dark) 96%)}
 .stage:before{position:absolute;content:'';inset:0;z-index:-1;pointer-events:none;opacity:.23;background:repeating-linear-gradient(90deg,transparent,transparent 2px,#07162c26 2px,#07162c26 3px),linear-gradient(120deg,#fff2,transparent 32%)}
 .top{position:relative;z-index:1;height:74px;padding:0 5%;background:linear-gradient(100deg,#050f274f,#0618378c);border-bottom:1px solid var(--rule)}
@@ -200,4 +198,48 @@ textarea{width:100%;font:inherit;min-height:110px}
  #digital{font-size:26px}
  #below{row-gap:5px}
  .rare #below span{width:100%;justify-content:center;order:2}
+}
+
+/* Lowbrow's stage and bank of lights */
+body.rare{--amber:#ffdb91;--muted:#d2c5da;--rule:#ffccde38;background:radial-gradient(ellipse at 48% 43%,#441b3e,transparent 75%),#140f22}
+.rare header{background:#130e20}
+.rare .modes,.rare dialog{background:#241328}
+.rare .modes button[aria-pressed=true]{background:#933456}
+.rare .stage{--focus:77%;border-color:#ffbb987d;background:radial-gradient(ellipse 38% 95% at var(--focus) 55%,#ff9763 0,#cd254f 32%,#821637 57%,transparent 93%),linear-gradient(130deg,#561434,#320f2c 64%,#5b0f38)}
+.rare .stage:before{opacity:.7;background:repeating-linear-gradient(90deg,#13051e13 0 2px,transparent 2px 6px),linear-gradient(140deg,#fa795324,transparent 55%)}
+.rare .top{background:linear-gradient(#2c0d26d6,#1b0b21b5);border-bottom:1px solid #f9a59270}
+.rare .score,.rare .intro p,.rare .quiz p,.rare .quiz summary,.rare .pass,.rare .startnote{color:#fff1ea}
+.rare .studio{padding-block:38px}
+.rare .halo{display:none}
+.rare .instrument:before,.rare .instrument:after{position:absolute;content:"";z-index:-1;pointer-events:none}
+.rare .instrument:before{inset:-22% -32% -10%;background:repeating-conic-gradient(from 0deg at 50% 97%,transparent 0deg 7deg,#ffe7af18 8deg,#ffd4b334 12deg,transparent 13deg 18deg);mask-image:radial-gradient(ellipse 50% 70% at 50% 55%,#000 25%,transparent 100%)}
+.rare .instrument:after{inset:-5% -20%;background:radial-gradient(#ffe3b6bd 1.4px,transparent 2.2px) center / 13px 13px;mask-image:radial-gradient(ellipse,#0009 25%,transparent 72%)}
+.rare #dial{width:100%;max-width:290px;filter:drop-shadow(0 10px 9px #2705158c);border-radius:0}
+.tower{width:100%;height:auto;display:block;filter:drop-shadow(0 0 12px #ff835856)}
+#reading{font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 5px #ffb4867d)}
+.rare .intro h1,.rare .quiz h1{font-family:Outfit,sans-serif;font-weight:610;letter-spacing:-.025em}
+.rare .intro h1{font-size:clamp(3.35rem,6vw,5.3rem);font-weight:850;text-transform:uppercase;letter-spacing:-.05em;line-height:1;text-shadow:0 3px #972f47,0 5px #330c2a}
+.rare .intro h1 span,.rare .overline,.rare .quiz strong{color:var(--amber)}
+.rare .key{border-radius:32px;background-color:#541131}
+.rare .key.primary{background:linear-gradient(#ffedb9,#ffc365);box-shadow:inset 0 1px white,0 3px #ac5838,0 6px 10px #2a051e38;color:#3d1226}
+.rare .key:hover{filter:brightness(1.12)}
+.rare .quiz input{border-radius:28px;padding-inline:21px}
+.rare .quiz ol{padding-right:5px}
+.rare .quiz li{align-items:center}
+.rare .quiz summary{padding:6px 0}
+.rare .quiz .overline{margin-bottom:4px}
+.rare .revealing .quiz>*:not(.overline),.rare #score.revealing{animation:reveal .2s ease-out 1.32s backwards}
+@keyframes reveal{from{opacity:0;visibility:hidden;transform:translateY(5px)}to{opacity:1;visibility:visible;transform:none}}
+@media(max-width:960px){.rare #dial{max-width:255px}}
+@media(max-width:760px){
+ .rare .stage{--focus:50%;background:radial-gradient(ellipse 70% 230px at 50% 142px,#ff9856,#c1214c 44%,transparent 100%),linear-gradient(150deg,#6e113a,#330e2b)}
+ .rare .studio{padding-block:12px 25px;gap:12px}
+ .rare #dial{width:clamp(122px,17svh,168px)}
+ .rare .isPlaying #dial{width:clamp(108px,15svh,142px)}
+ .rare .instrument:after{inset:0 -5%}
+ .rare .intro h1{font-size:clamp(2.65rem,12vw,3.4rem)}
+ .rare .intro .overline{font-size:.75rem}
+ .rare .quiz h1{font-size:clamp(1.22rem,5.65vw,1.65rem)}
+ .rare .quiz input{padding-inline:15px}
+ .rare .quiz form{gap:7px}
 }

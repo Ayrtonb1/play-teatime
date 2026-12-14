@@ -1,5 +1,5 @@
 import {newQuiz,checkAnswer,quizTotal,topics} from './rare.mjs'
-import {showDial} from './dial.mjs'
+import {showDial,showColumn} from './dial.mjs'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
@@ -17,6 +17,17 @@ let section=data.section==='rare'?'rare':'double'
 let date=ukDate(),mode=data.mode==='practice'&&data.practice?'practice':'daily',round=data.round==='numbers'?'numbers':'letters',words=null,alertTimeout,audio
 const practiceKey=()=> 'practice-'+Date.now()+'-'+Math.random()
 if(data.daily?.key!==date){data.daily=createGame(date);if(mode==='daily')round='letters'}
+// Old indices refer to a different question bank. Keep submitted answers
+// and totals, then draw only the remaining questions from the new lists.
+for(const g of [data.daily,data.practice]){
+ const old=g?.quiz
+ if(!old||old.version===2)continue
+ const next=g===data.daily?newQuiz(date):freshQuiz()
+ next.answers=old.answers.map((a,i)=>({...a,category:'Question '+(i+1)}))
+ next.index=old.answers.length
+ next.started=old.started
+ g.quiz=next
+}
 const game=()=>data[mode], current=()=>game()[round]
 const other=()=>round==='letters'?'numbers':'letters'
 const total=g=>(g.letters.result?.score||0)+(g.numbers.result?.score||0)
@@ -81,7 +92,7 @@ function intro(){
  return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' round</h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
 }
 function quizIntro(){
- return '<div class="intro"><div class="overline">Lowest score wins</div><h1>Rare Find</h1><p>Three questions. Give a correct answer you think few other people will remember. The rarer your answer, the fewer points you get.</p><p>A perfect answer scores zero. A miss or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
+ return '<div class="intro"><div class="overline">Lowest score wins</div><h1>Low<span>brow</span></h1><p>Think of a correct answer that most people would miss. The less obvious it is, the further the score drops.</p><p>Aim for zero on all three questions. A wrong answer or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
 }
 function quizBoard(q){
  if(!q.started)return quizIntro()
@@ -90,12 +101,12 @@ function quizBoard(q){
  let out='<div class="quiz"><div class="overline">'+top+'</div>'
  if(summary){
   const points=quizTotal(q)
-  out+='<h1>'+ (points===0?'A perfect zero!':points+' points')+'</h1><p>Average per question · '+Math.round(points/3)+'</p><ol>'+q.answers.map((a,i)=>'<li><span>'+escapeText(topics[q.ids[i]].category)+' · '+escapeText(a.name)+'</span><b>'+a.points+' pts</b></li>').join('')+'</ol><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('rareNew','New quiz','refresh','primary'))+'</div>'
+  out+='<h1>'+ (points===0?'A perfect zero!':points+' points')+'</h1><p>Average per question · '+Math.round(points/3)+'</p><ol>'+q.answers.map((a,i)=>'<li><span>'+escapeText(a.category||topics[q.ids[i]].category)+' · '+escapeText(a.name)+'</span><b>'+a.points+' pts</b></li>').join('')+'</ol><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('rareNew','New quiz','refresh','primary'))+'</div>'
  }else if(!answer){
   out+='<h1>'+topic.prompt+'</h1><form id="guess"><input maxlength="72" id="entry" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" required><button class="key primary" type="submit">Submit</button></form><button class="pass" data-act="rarePass">Pass (+100)</button>'
  }else{
   const best=topic.answers.at(-1)
-  const title=answer.pass?'Passed':!answer.correct?'Not on the list':answer.points===0?'A perfect zero!':answer.points<15?'A rare find!':'Correct!'
+  const title=answer.pass?'Passed':!answer.correct?'Not on the list':answer.points===0?'A perfect zero!':answer.points<15?'Nicely spotted!':'Correct!'
   out+='<h1>'+title+'</h1><p>'+escapeText(answer.name)+' · <strong>'+answer.points+' points</strong></p>'
   if(answer.points!==0)out+='<p>A zero-point answer was <strong>'+best.name+'</strong>.</p>'
   out+='<details><summary>See all '+topic.answers.length+' answers</summary><p>'+topic.prompt+'</p><ol>'+[...topic.answers].reverse().map(a=>'<li>'+a.name+'<b>'+a.points+' pts</b></li>').join('')+'</ol></details><div class="actions">'+button('rareNext',n===2?'See total':'Next question','','primary')+'</div>'
@@ -110,7 +121,10 @@ function renderQuiz(animate=false){
  $('#score').textContent=String(quizTotal(q)).padStart(2,'0')
  $('#max').textContent='pts'
  board.innerHTML=quizBoard(q)
- showDial(true,ans?.points??(q.index===3?Math.round(quizTotal(q)/3):null),null,animate)
+ const summary=q.index===3
+ board.classList.toggle('revealing',animate&&ans?.points<100)
+ $('#score').classList.toggle('revealing',animate&&ans?.points<100)
+ showColumn(summary?Math.round(quizTotal(q)/3):ans?.points??null,animate,summary)
  if($('#entry')){
   $('#entry').value=q.draft||''
   $('#entry').addEventListener('input',e=>{q.draft=e.target.value;save()})
@@ -131,7 +145,7 @@ function submitQuiz(pass){
  render(true)
 }
 function rareHelp(){
- modal('Rare Find','<p>Think of a correct answer that other people might overlook. Enter one answer per question. There’s no timer.</p><h3>How scoring works</h3><p>We rank answers by how familiar we think they are. The scores are editorial estimates, not survey results. Each list has a zero-point answer. An incorrect answer or pass scores 100.</p><p>We ignore capital letters, spaces, accents and punctuation. Check your spelling before submitting. After each question you can see the full list and scores.</p><p>The dial shows the points for each answer. Add up the three scores and aim for the lowest total. A fresh daily quiz arrives at midnight UK time.</p>'+ok())
+ modal('Lowbrow','<p>Think of a correct answer that other people might overlook. Enter one answer per question. There’s no timer.</p><h3>How scoring works</h3><p>We rank answers by how familiar we think they are. Each answer has a fixed score based on that estimate. We haven’t polled players. Each list has a zero-point answer. An incorrect answer or pass scores 100.</p><p>We ignore capital letters, spaces, accents and punctuation. Check your spelling before submitting. After each question you can see the full list and scores.</p><p>Watch the column drop from 100 to your score. On the final screen it shows your average. Add up the three scores and aim for the lowest total. A fresh daily quiz arrives at midnight UK time.</p>'+ok())
 }
 function letterBoard(r){
  return '<p class="prompt">Make the longest word you can.</p><div class="rack">'+
@@ -191,11 +205,13 @@ function render(animate=false){
  clearTimeout(alertTimeout)
  const g=game(),r=current()
  document.body.classList.toggle('rare',isRare())
- document.title='Teatime | '+(isRare()?'Rare Find':'Daily Double')
+ document.title='Teatime | '+(isRare()?'Lowbrow':'Daily Double')
  $('#date').textContent=mode==='daily'?(matchMedia('(max-width: 540px)').matches?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'}):dateText()):'Unlimited practice'
  for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
  $('.stage').classList.toggle('isPlaying',isRare()?quiz().started:!!(r.started&&!r.result))
  if(isRare()){renderQuiz(animate);return}
+ board.classList.remove('revealing')
+ $('#score').classList.remove('revealing')
  for(const type of ['letters','numbers']){
   const tab=$('[data-act='+type+']')
   tab.innerHTML=icon(g[type].result?'check':type==='letters'?'abc':'calc')+(type==='letters'?'Letters':'Numbers')
@@ -211,7 +227,7 @@ function clock(){
  const r=current()
  const deadline=!r.result&&r.deadline||null
  const value=r.result?r.result.seconds:deadline?60:r.started||!data.options.timed?null:60
- showDial(false,deadline&&matchMedia('(prefers-reduced-motion: reduce)').matches?Math.ceil((deadline-Date.now())/1000):value,deadline)
+ showDial(deadline&&matchMedia('(prefers-reduced-motion: reduce)').matches?Math.ceil((deadline-Date.now())/1000):value,deadline)
 }
 function start(r){
  if(r.started||r.result||(round==='letters'&&!words))return
@@ -319,7 +335,7 @@ function showStats(){
  if(!(date in history))day-=86400000
  while(new Date(day).toISOString().slice(0,10) in history){streak++;day-=86400000}
  const items=[[scores.length,'Days played'],[streak,'Day streak'],[scores.length?(scores.reduce((a,b)=>a+b[1],0)/scores.length).toFixed(1):'–','Average score'],[scores.length?(isRare()?Math.min:Math.max)(...Object.values(history)):'–','Best score']]
- modal(isRare()?'Rare Find stats':'Daily Double stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>'+(isRare()?'Lowest total wins. Complete three daily questions to record a score. ':'Finish both daily rounds to record your score out of 20. ')+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
+ modal(isRare()?'Lowbrow stats':'Daily Double stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>'+(isRare()?'Lowest total wins. Complete three daily questions to record a score. ':'Finish both daily rounds to record your score out of 20. ')+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
 }
 function setup(){
  const mix=data.practice?.numbers.mix||'Mixed'
@@ -330,7 +346,7 @@ function setup(){
 }
 async function share(){
  const g=data.daily
- const text=(isRare()?'Teatime • Rare Find\n'+dateText()+'\n'+g.quiz.answers.map(a=>a.points).join(' + ')+' = '+quizTotal(g.quiz)+' points. Can you go lower?':'Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20')+'\nhttps://ayrtonb1.github.io/play-teatime/'
+ const text=(isRare()?'Teatime • Lowbrow\n'+dateText()+'\n'+g.quiz.answers.map(a=>a.points).join(' + ')+' = '+quizTotal(g.quiz)+' points. Can you go lower?':'Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20')+'\nhttps://ayrtonb1.github.io/play-teatime/'
  try{
   if(window.webkit?.messageHandlers?.teatimeShare)window.webkit.messageHandlers.teatimeShare.postMessage(text)
   else if(navigator.share)await navigator.share({text})
@@ -374,10 +390,10 @@ function handle(action,i,op){
  case 'skip':dialog.close();finish(game(),round,'pass');break
  case 'stats':showStats();break
  case 'help':if(isRare()){rareHelp();break}modal('How to play','<p>Play either round first. Press OK on the rules screen to reveal the puzzle and start the one-minute timer. The clock keeps running if you switch away. Turn it off in Settings before you start.</p><h3>Letters</h3><p>Tap the tiles or type a word of three or more letters. Use each tile at most once. Shuffle keeps your answer intact. Submit a valid word to finish. Earn one point per letter, or 10 points if you match the longest possible word.</p><h3>Numbers</h3><p>Pick a number, an operator and a second number. Your result replaces the first tile. Keep combining tiles using positive whole numbers. Submit scores the closest result you made.</p><p>Hit the target for 10 points, get within 5 for 7 points or within 10 for 4 points.</p><p>When time runs out, we score your current valid word or closest calculation. Daily puzzles refresh at midnight UK time.</p>'+ok());break
- case 'settings':modal('Settings','<label>Daily Double timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>New Daily Double rounds get 60 seconds when enabled. Rare Find is always untimed.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
+ case 'settings':modal('Settings','<label>Daily Double timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>New Daily Double rounds get 60 seconds when enabled. Lowbrow is always untimed.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
   for(const k of ['timed','sound'])$('#'+k).onchange=e=>{data.options[k]=e.target.checked;render();if(k==='sound')sound()};break
  case 'privacy':modal('Privacy','<p>Teatime saves your puzzles, settings and scores in this browser’s local storage. Clear this site’s data in your browser to remove them.</p><p>The game doesn’t send your answers to a server. It uses no third-party analytics or advertising cookies. Your hosting provider may process requests when you load the page.</p><p>Sharing is optional. Your result contains the date and scores, without your answers.</p>'+ok());break
- case 'about':modal('About Teatime','<p>Daily Double and Rare Find refresh at midnight UK time. Play as many practice games as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
+ case 'about':modal('About Teatime','<p>Daily Double and Lowbrow refresh at midnight UK time. Play as many practice games as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
  default:play(action,i,op)
  }
 }

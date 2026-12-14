@@ -17,26 +17,38 @@ function topic(category,prompt,rows,strip){
 const places=[
  topic('London','Name a London Underground line.','Central|Northern|Victoria|Piccadilly|Jubilee|Bakerloo|District|Circle|Metropolitan/Met|Hammersmith & City/Hammersmith City|Waterloo & City/Waterloo City',/\s+line$/i),
  topic('The outdoors','Name one of England’s ten national parks.','Lake District/Lakes|Peak District/Peaks|Yorkshire Dales/Dales|Dartmoor|New Forest|South Downs|North York Moors/North Yorkshire Moors|Exmoor|Northumberland|Broads/Norfolk Broads/Norfolk and Suffolk Broads',/\s+national park$/i),
- topic('World map','Name a country that shares a land border with Germany.','France|Poland|Austria|Netherlands/Holland|Belgium|Switzerland|Denmark|Czechia/Czech Republic|Luxembourg'),
- topic('South America','Name one of the twelve sovereign countries in South America.','Brazil/Brasil|Argentina|Chile|Peru|Colombia|Venezuela|Uruguay|Ecuador|Bolivia|Paraguay|Guyana|Suriname/Surinam'),
- topic('Europe','Name one of the six founding members of the European Economic Community in 1957.','France|West Germany/Germany/Federal Republic of Germany/FRG|Italy|Belgium|Netherlands/Holland|Luxembourg'),
- topic('On the map','Name a US state beginning with the letter M.','Massachusetts|Michigan|Mississippi|Minnesota|Missouri|Montana|Maine|Maryland'),
- topic('Down under','Name one of Australia’s six states. Territories don’t count.','New South Wales/NSW|Queensland/QLD|Victoria/VIC|Western Australia/WA|South Australia/SA|Tasmania/TAS'),
- topic('North America','Name a Canadian province. Territories don’t count.','Ontario|Quebec|British Columbia/BC|Alberta|Nova Scotia|Manitoba|Saskatchewan|Newfoundland and Labrador/Newfoundland & Labrador|New Brunswick|Prince Edward Island/PEI'),
- topic('Great Lakes','Name one of North America’s five Great Lakes.','Superior|Michigan|Ontario|Erie|Huron',/^lake\s+/i),
- topic('Asia','Name a country that shares a land border with China.','India|Russia/Russian Federation|Mongolia|North Korea/DPRK|Nepal|Pakistan|Vietnam|Bhutan|Myanmar/Burma|Afghanistan|Kazakhstan|Laos|Kyrgyzstan|Tajikistan')
+ topic('Merseyside','Name one of Merseyside’s five metropolitan boroughs.','Liverpool|Wirral|St Helens/Saint Helens|Sefton|Knowsley'),
+ topic('Cymru','Name one of the seven cities in Wales. English and Welsh names both count.','Cardiff/Caerdydd|Swansea/Abertawe|Newport/Casnewydd|Wrexham/Wrecsam|Bangor|St Davids/Saint Davids/Tyddewi|St Asaph/Saint Asaph/Llanelwy'),
+ topic('Scotland','Name a place in Scotland with official city status as of 2024.','Edinburgh|Glasgow|Aberdeen|Dundee|Inverness|Stirling|Perth|Dunfermline'),
+ topic('Northern Ireland','Name one of the six historic counties of Northern Ireland.','Antrim|Down|Londonderry/Derry|Armagh|Tyrone|Fermanagh',/^(county|co\.?)\s+/i),
+ topic('Greater Manchester','Outside the City of Manchester itself, name one of Greater Manchester’s nine other boroughs.','Salford|Bolton|Stockport|Wigan|Oldham|Bury|Rochdale|Trafford|Tameside'),
+ topic('City initials','Find a UK city whose name starts with B. Either Bangor counts.','Birmingham|Bristol|Belfast|Brighton & Hove/Brighton|Bath|Bradford|Bangor/Bangor Wales/Bangor Northern Ireland/Bangor NI'),
+ topic('Across the border','Name a national park in Wales or Scotland as of 2024.','Snowdonia/Eryri|Brecon Beacons/Bannau Brycheiniog|Cairngorms|Pembrokeshire Coast/Arfordir Penfro|Loch Lomond & The Trossachs/Loch Lomond and Trossachs/Loch Lomond the Trossachs',/\s+national park$/i),
+ topic('City limits','Which English city names end in “chester”? Give just one.','Manchester|Chester|Winchester|Colchester|Chichester'),
+ topic('The shipping forecast','Name one of the first six sea areas read out in the standard shipping forecast order.','Viking|North Utsire|South Utsire|Forties|Cromarty|Forth'),
+ topic('Place names','Name an English city whose name ends in “field” or “ford”.','Sheffield|Oxford|Bradford|Salford|Lichfield|Chelmsford|Hereford'),
+ topic('West Midlands','Which metropolitan boroughs make up the West Midlands county? Name one.','Birmingham|Coventry|Wolverhampton|Dudley|Walsall|Solihull|Sandwell'),
+ topic('Island hopping','Name one of the five main inhabited islands in the Isles of Scilly.','St Mary’s/Saint Marys|Tresco|St Martin’s/Saint Martins|St Agnes/Saint Agnes|Bryher'),
+ topic('On the map','Name a UK city starting with C, using its English name.','Cardiff|Cambridge|Coventry|Chester|Canterbury|Carlisle|Colchester|Chelmsford|Chichester'),
+ topic('Ulster cities','Name a place in Northern Ireland with official city status as of 2024.','Belfast|Londonderry/Derry|Armagh|Lisburn|Newry|Bangor')
 ]
 const culture=[
  topic('Music','Give the first name of a Spice Girl. Include the surname or initial for either Melanie.','Victoria Beckham/Victoria/Victoria Adams|Geri Halliwell/Geri/Geri Horner|Emma Bunton/Emma|Melanie Brown/Melanie B/Mel B/Mel Brown|Melanie Chisholm/Melanie C/Mel C/Mel Chisholm'),
  topic('Film','Name an actor who played James Bond in an Eon Productions film released from 1962 to 2021.','Daniel Craig/Craig|Sean Connery/Connery|Roger Moore/Moore|Pierce Brosnan/Brosnan|Timothy Dalton/Dalton|George Lazenby/Lazenby'),
- topic('Fiction','Name a novel in the original seven-book Harry Potter series.','Philosopher’s Stone/Sorcerer’s Stone|Chamber of Secrets|Prisoner of Azkaban|Goblet of Fire|Deathly Hallows|Order of the Phoenix|Half-Blood Prince',/^harry potter and (the )?/i),
+ topic('Fiction','Name a novel in the original seven-book Harry Potter series.','Philosopher’s Stone|Chamber of Secrets|Prisoner of Azkaban|Goblet of Fire|Deathly Hallows|Order of the Phoenix|Half-Blood Prince',/^harry potter and (the )?/i),
  topic('History','Name a British monarch who reigned during any part of 1901–2000. Include the regnal number where applicable.','Elizabeth II/Elizabeth 2/Elizabeth the Second|Victoria|George VI/George 6/George the Sixth|Edward VIII/Edward 8/Edward the Eighth|George V/George 5/George the Fifth|Edward VII/Edward 7/Edward the Seventh',/^(king|queen)\s+/i),
  topic('Literature','Name one of Jane Austen’s six completed novels.','Pride and Prejudice|Sense and Sensibility|Emma|Persuasion|Mansfield Park|Northanger Abbey'),
- topic('The calendar','Name a month with 31 days.','January/Jan|December/Dec|July/Jul|August/Aug|March/Mar|May|October/Oct'),
  topic('Music','Name one of the four members of the Beatles’ classic line-up.','John Lennon/John/Lennon|Paul McCartney/Paul/McCartney|Ringo Starr/Ringo/Starr/Richard Starkey|George Harrison/George/Harrison'),
  topic('Westminster','Name a UK prime minister who held office at any point from 2010 to 2024 inclusive.','Boris Johnson/Johnson|David Cameron/Cameron|Rishi Sunak/Sunak|Keir Starmer/Starmer/Sir Keir Starmer|Theresa May/May|Liz Truss/Truss|Gordon Brown/Brown'),
- topic('Languages','Name one of the six official languages of the United Nations.','English|French|Spanish|Chinese/Mandarin/Mandarin Chinese|Russian|Arabic'),
- topic('Stories','Name one of the four March sisters in Little Women.','Jo/Josephine|Meg/Margaret|Amy|Beth/Elizabeth',/\s+march$/i)
+ topic('British comedy','Give the full title of one of the four BBC series of Blackadder. Specials don’t count.','Blackadder Goes Forth|Blackadder II/Blackadder 2/Blackadder Two|The Black Adder|Blackadder the Third/Blackadder III/Blackadder 3'),
+ topic('Eurovision','Give the title of a song that won Eurovision for the UK up to and including 2024. Joint winners count.','Making Your Mind Up|Love Shine a Light|Puppet on a String|Save Your Kisses for Me|Boom Bang-a-Bang'),
+ topic('In the tent','Who won The Great British Bake Off during its BBC years, 2010–16? Give one winner’s full name or surname.','Nadiya Hussain/Hussain|Candice Brown/Brown|John Whaite/Whaite|Edd Kimber/Ed Kimber/Kimber|Nancy Birtwhistle/Birtwhistle|Jo Wheatley/Joanne Wheatley/Wheatley|Frances Quinn/Quinn'),
+ topic('Britpop','Which Oasis singles topped the UK chart between 1995 and 2005? Give one song title.','Don’t Look Back in Anger|Some Might Say|Lyla|D’You Know What I Mean?/Do you know what I mean|All Around the World|The Importance of Being Idle|Go Let It Out|The Hindu Times'),
+ topic('The Brontës','Name a completed novel by Charlotte, Emily or Anne Brontë published by 1857.','Wuthering Heights|Jane Eyre|The Tenant of Wildfell Hall|Agnes Grey|Villette|Shirley|The Professor'),
+ topic('Telly','Name a contestant from the very first series of the UK’s Taskmaster. A surname will do.','Romesh Ranganathan/Ranganathan/Romesh|Frank Skinner/Skinner/Frank|Roisin Conaty/Conaty/Roisin|Josh Widdicombe/Widdicombe/Josh|Tim Key/Key/Tim'),
+ topic('Time travel','Name an actor who played one of the Ninth to Thirteenth Doctors in Doctor Who. A surname will do.','David Tennant/Tennant|Matt Smith/Smith|Jodie Whittaker/Whittaker|Christopher Eccleston/Eccleston|Peter Capaldi/Capaldi'),
+ topic('Costume drama','Give the first name of one of the five Bennet sisters in Pride and Prejudice.','Elizabeth/Lizzy/Lizzie/Eliza|Jane|Lydia|Mary|Catherine/Kitty',/\s+bennett?$/i),
+ topic('British telly','Name a regular presenter of the UK’s Top Gear during its first 22 series after the 2002 relaunch. Exclude the Stig.','Jeremy Clarkson/Clarkson|Richard Hammond/Hammond|James May/May|Jason Dawe/Dawe')
 ]
 const facts=[
  topic('Football','Name a country that won the men’s FIFA World Cup between 1930 and 2022 inclusive.','Brazil/Brasil|England|Argentina|Germany/West Germany|France|Italy|Spain|Uruguay'),
@@ -44,11 +56,17 @@ const facts=[
  topic('Football','Name a club that won the English Premier League between 1992/93 and 2023/24 inclusive.','Manchester United/Man Utd/Man United/Man U/Manchester Utd/MUFC|Manchester City/Man City/MCFC|Arsenal|Liverpool/LFC|Chelsea/CFC|Leicester City/Leicester|Blackburn Rovers/Blackburn',/\s+f\.?c\.?$/i),
  topic('Chemistry','Name one of the first ten elements in the periodic table.','Hydrogen/H|Helium/He|Oxygen/O|Carbon/C|Lithium/Li|Nitrogen/N|Neon/Ne|Boron/B|Fluorine/F|Beryllium/Be'),
  topic('Rugby union','Name a team in the men’s Six Nations Championship in 2024.','England|Wales|Scotland|Ireland|France|Italy'),
- topic('Olympic sport','Name a city that hosted the Summer Olympics from 2000 to 2024 inclusive.','London|Paris|Tokyo|Beijing/Peking|Sydney|Rio de Janeiro/Rio|Athens'),
  topic('Snooker','Name a ball colour on a standard snooker table. Include the cue ball if you like.','Red|Black|White/Cue ball/Cue|Yellow|Blue|Green|Pink|Brown',/\s+ball$/i),
- topic('Natural history','Name a living species of big cat in the genus Panthera.','Lion/Panthera leo|Tiger/Panthera tigris|Leopard/Panthera pardus|Jaguar/Panthera onca|Snow leopard/Panthera uncia'),
- topic('Mathematics','Name a prime number between 10 and 50. Digits or words are fine.','11/eleven|13/thirteen|17/seventeen|19/nineteen|23/twenty three|29/twenty nine|31/thirty one|37/thirty seven|41/forty one|43/forty three|47/forty seven'),
- topic('Athletics','Name an event in the men’s Olympic decathlon.','100 metres/100m/100 meters/100m sprint|Long jump|High jump|Javelin throw/Javelin|Discus throw/Discus|Shot put/Shotputt|Pole vault|400 metres/400m/400 meters|1500 metres/1500m/1500 meters|110 metres hurdles/110m hurdles/110 meter hurdles/110 metre hurdles/110 meters hurdles')
+ topic('Scottish football','Name one of the 12 clubs in the Scottish Premiership in 2023/24.','Celtic/Glasgow Celtic/Hoops|Rangers/Glasgow Rangers/Gers|Aberdeen/Dons|Heart of Midlothian/Hearts/Heart of Midlothian FC/Jambos|Hibernian/Hibs/Hibees|Dundee|Motherwell|Kilmarnock/Killie|St Mirren/Saint Mirren|St Johnstone/Saint Johnstone|Ross County|Livingston/Livi',/\s+f\.?c\.?$/i),
+ topic('The Hundred','Name one of the eight cricket teams in the 2024 edition of The Hundred.','London Spirit/Spirit|Manchester Originals/Originals|Birmingham Phoenix/Phoenix|Welsh Fire/Fire|Oval Invincibles/Invincibles|Southern Brave/Brave|Trent Rockets/Rockets|Northern Superchargers/Superchargers'),
+ topic('Garden visitors','Which birds made the top ten in England in the RSPB’s 2024 Big Garden Birdwatch? Name one species.','Robin/European Robin|Blackbird/Common blackbird|Blue tit/Eurasian blue tit|House sparrow|Magpie/Eurasian magpie|Woodpigeon/Common woodpigeon|Starling/Common starling|Goldfinch/European goldfinch|Great tit|Long-tailed tit'),
+ topic('At the crease','Name a ground where England played a men’s Ashes Test in 2023.','Lord’s/Lords Cricket Ground|The Oval/Kia Oval/Kennington Oval|Old Trafford/Emirates Old Trafford|Edgbaston|Headingley',/\s+(cricket ground|stadium)$/i),
+ topic('Wimbledon','Name a men’s singles champion at Wimbledon from 2010 to 2024 inclusive. Surnames count.','Andy Murray/Murray/Sir Andy Murray|Novak Djokovic/Djokovic|Roger Federer/Federer|Rafael Nadal/Nadal/Rafa Nadal|Carlos Alcaraz/Alcaraz'),
+ topic('Sports Personality','Who won the main BBC Sports Personality of the Year award between 2015 and 2024? Give one surname.','Andy Murray/Sir Andy Murray/Murray|Lewis Hamilton/Sir Lewis Hamilton/Hamilton|Mo Farah/Sir Mo Farah/Farah|Ben Stokes/Stokes|Emma Raducanu/Raducanu|Beth Mead/Mead|Mary Earps/Earps|Keely Hodgkinson/Hodgkinson|Geraint Thomas/Thomas'),
+ topic('Pocket money','Which British coins worth less than £1 were in the standard circulating set in 2024? Give one value in pence.','50p/50/50 pence/fifty pence/fifty p/fifty|1p/1/penny/1 penny/one penny/one p/one|2p/2/tuppence/two pence/two p/2 pence/two|10p/10/10 pence/ten pence/ten p/ten|20p/20/20 pence/twenty pence/twenty p/twenty|5p/5/5 pence/five pence/five p/five'),
+ topic('British wildlife','Name a species of deer living wild in the UK. There are six to choose from.','Red|Roe/European roe|Fallow|Muntjac/Reeves’ muntjac|Sika/Japanese sika|Chinese water/Water',/\s*deer$/i),
+ topic('The Open','Name a golfer who lifted the Claret Jug at The Open from 2015 to 2019 inclusive. Surnames count.','Jordan Spieth/Spieth|Shane Lowry/Lowry|Henrik Stenson/Stenson|Francesco Molinari/Molinari|Zach Johnson/Johnson'),
+ topic('Team GB','Name a British host city of the Commonwealth Games between 1930 and 2022. Earlier names for the Games count.','Birmingham|Manchester|Glasgow|Edinburgh|London|Cardiff')
 ]
 export const decks=[places,culture,facts]
 export const topics=decks.flat()
@@ -67,9 +85,10 @@ export function newQuiz(key,previous=[]){
   }
   return shuffle(pool.filter(id=>!previous.includes(id)),seeded(key+'quiz'+i))[0]
  })
- return {key,ids,answers:[],index:0,started:false}
+ return {version:2,key,ids,answers:[],index:0,started:false}
 }
 export function checkAnswer(q,value){
+ if(!value.trim()||/[£$€]/.test(value)||/^-\s*\d/.test(value))return undefined
  const input=normal(q.strip?value.trim().replace(q.strip,''):value)
  return q.answers.find(a=>a.forms.includes(input))
 }
