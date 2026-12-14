@@ -70,23 +70,61 @@ const facts=[
 ]
 export const decks=[places,culture,facts]
 export const topics=decks.flat()
-export function newQuiz(key,previous=[]){
- const day=Date.parse(key+'T00:00:00Z')/86400000
- const ids=decks.map((deck,i)=>{
-  const pool=deck.map(t=>topics.indexOf(t))
-  if(Number.isFinite(day)){
-   const shifted=day+3*i
-   const index=((shifted%pool.length)+pool.length)%pool.length
-   const batch=Math.floor(shifted/pool.length)
-   const order=shuffle(pool,seeded('rare-1-'+i+'-'+batch))
-   const previousLast=shuffle(pool,seeded('rare-1-'+i+'-'+(batch-1))).at(-1)
-   if(order[0]===previousLast)[order[0],order[1]]=[order[1],order[0]]
-   return order[index]
+// Each quiz deals two from each deck. The seventh question alternates
+// between decks. Keep the original three launch-day questions in front so
+// returning players can finish the same daily set as everyone else.
+const launch=Date.UTC(2026,11,14)
+const opening=[9,26,36]
+const pools=decks.map((deck,i)=>shuffle(deck.map(t=>topics.indexOf(t)),seeded('pool-'+i)))
+export const quizLength=7
+const mod=(n,m)=>((n%m)+m)%m
+function dailyCards(i,day,count){
+ const pool=pools[i],size=pool.length/4
+ // Shuffle each quarter independently. Three other groups separate two
+ // appearances of the same card, even at a reshuffle boundary.
+ const first=day*2+Math.floor((day+2-i)/3)
+ const blocks=new Map()
+ return Array.from({length:count},(_,j)=>{
+  const pos=first+j,block=Math.floor(pos/size)
+  if(!blocks.has(block)){
+   const offset=mod(block,4)*size
+   const order=shuffle(pool.slice(offset,offset+size),seeded('seven-'+i+'-'+block))
+   blocks.set(block,order)
   }
-  return shuffle(pool.filter(id=>!previous.includes(id)),seeded(key+'quiz'+i))[0]
+  return blocks.get(block)[mod(pos,size)]
  })
- return {version:2,key,ids,answers:[],index:0,started:false}
 }
+// Swap the opening questions into the launch positions once. All other
+// dates use the same ordering and therefore maintain spacing.
+pools.forEach((pool,i)=>{
+ const a=pool.indexOf(opening[i]),b=pool.indexOf(dailyCards(i,0,1)[0])
+ ;[pool[a],pool[b]]=[pool[b],pool[a]]
+})
+export function newQuiz(key,previous=[]){
+ const day=(Date.parse(key+'T00:00:00Z')-launch)/86400000
+ const daily=Number.isFinite(day),rand=seeded('seven-'+key)
+ const bonus=daily?mod(day,3):Math.floor(rand()*3)
+ const hands=pools.map((pool,i)=>daily?dailyCards(i,day,i===bonus?3:2):
+  shuffle(pool.filter(id=>!previous.includes(id)),rand))
+ const order=[0,1,2,0,1,2,bonus]
+ if(bonus===2)[order[4],order[5]]=[2,1]
+ const ids=order.map(i=>hands[i].shift())
+ return {version:3,key,ids,answers:[],index:0,started:false}
+}
+export function extendQuiz(old,next){
+ if(old.version===2){
+  // Old questions still point into the current bank. Preserve the draft
+  // and the answer reveal, even if the player was on the old summary.
+  const ids=[...new Set([...old.ids,...next.ids])].slice(0,quizLength)
+  return {...old,version:next.version,ids}
+ }
+ // The original bank had different IDs. Keep its already earned points.
+ next.answers=old.answers.map((a,i)=>({...a,category:'Question '+(i+1)}))
+ next.index=old.answers.length
+ next.started=old.started
+ return next
+}
+export const quizAverage=q=>q.answers.length?Math.round(quizTotal(q)/q.answers.length):0
 export function checkAnswer(q,value){
  if(!value.trim()||/[£$€]/.test(value)||/^-\s*\d/.test(value))return undefined
  const input=normal(q.strip?value.trim().replace(q.strip,''):value)
