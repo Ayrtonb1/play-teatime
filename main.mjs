@@ -1,5 +1,6 @@
+import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs'
 import {newQuiz,checkAnswer,quizTotal,topics} from './rare.mjs'
-import {showDial,showColumn} from './dial.mjs'
+import {showDial,showColumn,showArena} from './dial.mjs'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
@@ -13,7 +14,10 @@ try{data=JSON.parse(localStorage.getItem(key))||{}}catch{storageOK=false}
 data.options??={timed:true,sound:true}
 data.scores??={}
 data.rareScores??={}
-let section=data.section==='rare'?'rare':'double'
+data.clubScores??={}
+data.options.clubTimed??=true
+let section=['rare','club'].includes(data.section)?data.section:'double'
+const isClub=()=>section==='club'
 let date=ukDate(),mode=data.mode==='practice'&&data.practice?'practice':'daily',round=data.round==='numbers'?'numbers':'letters',words=null,alertTimeout,audio
 const practiceKey=()=> 'practice-'+Date.now()+'-'+Math.random()
 if(data.daily?.key!==date){data.daily=createGame(date);if(mode==='daily')round='letters'}
@@ -58,7 +62,7 @@ async function dictionary(){
 async function loadWords(){
  words=null
  await dictionary()
- if(isRare()||round!=='letters'||current().result)return
+ if(section!=='double'||round!=='letters'||current().result)return
  if(!current().started)render()
  else if(!words)message('Word list unavailable. Tap Submit to retry.')
 }
@@ -90,6 +94,66 @@ function intro(){
  const points=letters?'Three letters minimum. Score a point per letter, or 10 for matching the longest word.':'Keep results positive and whole. Score 10 for an exact match, 7 within five or 4 within ten.'
  const note=letters&&words===false?'Word list unavailable':data.options.timed?'60 seconds':'Untimed'
  return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' round</h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
+}
+const club=()=>game().club??=(mode==='daily'?newClub(date):freshClub())
+function freshClub(){
+ const daily=data.daily.club??=newClub(date)
+ return newClub(practiceKey(),[...daily.puzzles,...(data.practice?.club?.puzzles||[])].map(p=>p.kind))
+}
+function clubClock(){
+ const g=club(),timer=$('#remaining')
+ if(!timer||!g.deadline)return
+ const ms=Math.min(30000,Math.max(0,g.deadline-Date.now()))
+ timer.textContent=Math.ceil(ms/1000)+'s'
+ timer.classList.toggle('urgent',ms<=5000)
+ $('#arc').setAttribute('stroke-dasharray',ms/300+' 100')
+}
+function renderClub(){
+ const g=club(),i=g.index,p=g.puzzles[i],a=g.answers[i],score=clubScore(g)
+ const intro=i<0,done=i===levels.length,active=!intro&&!done&&!a
+ $('#questions').textContent=intro?'Six puzzles':done?'Your result':'Puzzle '+(i+1)+' of 6'
+ $('#scoreLabel').textContent='Correct'
+ $('#score').textContent=score
+ $('#max').textContent='/ 6'
+ const lights=intro?100:done?Math.round(100*score/6):p.level
+ showArena(intro?'1%':done?score+'/6':p.level+'%',intro?'FINAL':done?'CORRECT':'LEVEL',lights)
+ const track='<ol class="track" aria-label="Difficulty levels">'+levels.map((v,j)=>{
+  const result=g.answers[j]
+  const state=result?(result.correct?'solved':'missed'):j===i?'here':''
+  return '<li class="'+state+'" '+(j===i?'aria-current="step"':'')+'>'+(result?(result.correct?'✓ ':'× '):'')+v+'%</li>'
+ }).join('')+'</ol>'
+ let html
+ if(intro){
+  html='<div class="intro"><div class="overline">The logic challenge</div><h1>One in <em>100</em></h1><p>Six puzzles get trickier as the lights go out. Pick one of four answers and see the reasoning after each round.</p>'+track+'<p>Everyone gets a shot at the 1% puzzle. Can you solve all six?</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30s each':'Untimed')+'</span></div></div>'
+ }else if(done){
+  const final=g.answers.at(-1).correct
+  html='<div class="result"><small>'+(final?'1% puzzle solved':'Six puzzles complete')+'</small><h2>'+(score===6?'A perfect six!':score+' out of 6')+'</h2>'+track+
+  '<p>'+(final?'You cracked the toughest one.':score?'Your toughest solve was the '+levels[g.answers.map(a=>a.correct).lastIndexOf(true)]+'% puzzle.':'Try an untimed round in practice to work through the clues.')+'</p><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('clubNew','New quiz','refresh','primary'))+'</div></div>'
+ }else{
+  const title=a?(a.correct?'Correct!':a.choice===null?'Time’s up!':'Not quite'):p.level===1?'The final puzzle':p.level+'% puzzle'
+  html='<div class="challenge"><div class="clubTitle"><span class="overline">'+title+'</span>'+(active&&g.deadline?'<span id="remaining" role="timer"></span>':'')+'</div><h1>'+p.prompt+'</h1>'+(p.clue?'<div class="clue">'+p.clue+'</div>':'')
+  if(active){
+   html+='<div class="choices">'+p.choices.map((choice,j)=>button('clubChoose','<b>'+'ABCD'[j]+'</b>'+choice,'','','data-i="'+j+'"')).join('')+'</div>'
+  }else{
+   html+='<p class="explanation"><strong>'+p.choices[p.right]+'</strong> · '+p.why+'</p>'+(a.choice!==null&&!a.correct?'<p class="picked">You chose '+p.choices[a.choice]+'.</p>':'')+'<div class="actions">'+button('clubNext',p.level===1?'See results':'Next puzzle · '+levels[i+1]+'%','','primary')+'</div>'
+  }
+  html+='</div>'
+ }
+ board.innerHTML=html
+ under.className=''
+ under.innerHTML=lightweight('help','How to play')+'<span>Percentages indicate difficulty</span>'+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
+ clubClock();save()
+}
+function answerClub(owner,choice){
+ const g=owner.club,a=choose(g,choice,Date.now())
+ if(!a)return
+ if(owner===data.daily&&g.answers.length===levels.length)data.clubScores[date]=clubScore(g)
+ if(owner===game()&&isClub()){
+  sound(a.correct?800:240);render()
+ }else save()
+}
+function clubHelp(){
+ modal('One in 100','<p>Six logic puzzles build up to the 1% question. The percentages describe difficulty and are estimates. Each correct answer is worth one point.</p><p>Choose A, B, C or D by tapping or pressing the matching key. A choice locks in straight away. You can still try the next puzzle if you miss one.</p><p>Press OK to start. The 30-second clock keeps running if you leave. Take as long as you like to read the explanation. Switch off the timer in Settings before the next puzzle for untimed play.</p><p>The daily challenge changes at midnight UK time. Practice has separate puzzles and unlimited retries.</p>'+ok())
 }
 function quizIntro(){
  return '<div class="intro"><div class="overline">Lowest score wins</div><h1>Low<span>brow</span></h1><p>Think of a correct answer that most people would miss. The less obvious it is, the further the score drops.</p><p>Aim for zero on all three questions. A wrong answer or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
@@ -205,13 +269,15 @@ function render(animate=false){
  clearTimeout(alertTimeout)
  const g=game(),r=current()
  document.body.classList.toggle('rare',isRare())
- document.title='Teatime | '+(isRare()?'Lowbrow':'Daily Double')
+ document.body.classList.toggle('club',isClub())
+ document.title='Teatime | '+(isClub()?'One in 100':isRare()?'Lowbrow':'Daily Double')
  $('#date').textContent=mode==='daily'?(matchMedia('(max-width: 540px)').matches?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'}):dateText()):'Unlimited practice'
  for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
- $('.stage').classList.toggle('isPlaying',isRare()?quiz().started:!!(r.started&&!r.result))
+ $('.stage').classList.toggle('isPlaying',isClub()?club().index>=0:isRare()?quiz().started:!!(r.started&&!r.result))
  if(isRare()){renderQuiz(animate);return}
  board.classList.remove('revealing')
  $('#score').classList.remove('revealing')
+ if(isClub()){renderClub();return}
  for(const type of ['letters','numbers']){
   const tab=$('[data-act='+type+']')
   tab.innerHTML=icon(g[type].result?'check':type==='letters'?'abc':'calc')+(type==='letters'?'Letters':'Numbers')
@@ -223,6 +289,7 @@ function render(animate=false){
  hints();clock();save()
 }
 function clock(){
+ if(isClub()){clubClock();return}
  if(isRare())return
  const r=current()
  const deadline=!r.result&&r.deadline||null
@@ -261,10 +328,10 @@ function finish(g,type,reason){
  }
  r.result=result
  if(g===data.daily&&finished(g))data.scores[g.key]=total(g)
- if(g===game()&&type===round&&!isRare()){
+ if(g===game()&&type===round&&section==='double'){
   if(dialog.open)dialog.close()
   sound(result.score?820:255);render()
- }else{save();if(g===game()&&!isRare())render()}
+ }else{save();if(g===game()&&section==='double')render()}
 }
 function tick(){
  const day=ukDate()
@@ -274,6 +341,7 @@ function tick(){
   render()
  }
  for(const g of [data.daily,data.practice].filter(Boolean)){
+  if(g.club?.deadline&&Date.now()>=g.club.deadline)answerClub(g,null)
   for(const type of ['letters','numbers']){
    const r=g[type]
    if(!r.result&&r.deadline&&Date.now()>=r.deadline)finish(g,type,'time')
@@ -329,13 +397,13 @@ function modal(title,html){
 }
 const ok=()=>'<div class="actions">'+button('close','Got it','','primary')+'</div>'
 function showStats(){
- const history=isRare()?data.rareScores:data.scores
+ const history=isClub()?data.clubScores:isRare()?data.rareScores:data.scores
  const scores=Object.entries(history).sort().reverse()
  let streak=0,day=Date.parse(date)
  if(!(date in history))day-=86400000
  while(new Date(day).toISOString().slice(0,10) in history){streak++;day-=86400000}
  const items=[[scores.length,'Days played'],[streak,'Day streak'],[scores.length?(scores.reduce((a,b)=>a+b[1],0)/scores.length).toFixed(1):'–','Average score'],[scores.length?(isRare()?Math.min:Math.max)(...Object.values(history)):'–','Best score']]
- modal(isRare()?'Lowbrow stats':'Daily Double stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>'+(isRare()?'Lowest total wins. Complete three daily questions to record a score. ':'Finish both daily rounds to record your score out of 20. ')+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
+ modal(isClub()?'One in 100 stats':isRare()?'Lowbrow stats':'Daily Double stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>'+(isClub()?'Complete the six daily puzzles to record your score out of 6. ':isRare()?'Lowest total wins. Complete three daily questions to record a score. ':'Finish both daily rounds to record your score out of 20. ')+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
 }
 function setup(){
  const mix=data.practice?.numbers.mix||'Mixed'
@@ -346,7 +414,7 @@ function setup(){
 }
 async function share(){
  const g=data.daily
- const text=(isRare()?'Teatime • Lowbrow\n'+dateText()+'\n'+g.quiz.answers.map(a=>a.points).join(' + ')+' = '+quizTotal(g.quiz)+' points. Can you go lower?':'Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20')+'\nhttps://ayrtonb1.github.io/play-teatime/'
+ const text=(isClub()?'Teatime • One in 100\n'+dateText()+'\n'+g.club.answers.map(a=>a.correct?'🟩':'⬛').join('')+' '+clubScore(g.club)+'/6'+(g.club.answers.at(-1).correct?'\n1% puzzle solved!':''):isRare()?'Teatime • Lowbrow\n'+dateText()+'\n'+g.quiz.answers.map(a=>a.points).join(' + ')+' = '+quizTotal(g.quiz)+' points. Can you go lower?':'Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20')+'\nhttps://ayrtonb1.github.io/play-teatime/'
  try{
   if(window.webkit?.messageHandlers?.teatimeShare)window.webkit.messageHandlers.teatimeShare.postMessage(text)
   else if(navigator.share)await navigator.share({text})
@@ -357,7 +425,14 @@ function handle(action,i,op){
  tick()
  switch(action){
  case 'close':dialog.close();break
- case 'double':case 'rare':section=action;render();break
+ case 'double':case 'rare':case 'club':section=action;render();break
+ case 'clubNext':
+  if(isClub()){nextPuzzle(club(),data.options.clubTimed,Date.now());render()}
+  break
+ case 'clubChoose':if(isClub())answerClub(game(),i);break
+ case 'clubNew':
+  if(mode==='practice'&&isClub()){game().club=freshClub();dialog.close();render()}
+  break
  case 'begin':
   if(isRare()){quiz().started=true;render();$('#entry')?.focus({preventScroll:true})}
   else start(current())
@@ -373,27 +448,29 @@ function handle(action,i,op){
  case 'practice':
  case 'daily':
   if(action==='practice'&&!data.practice)data.practice=createGame(practiceKey(),'Mixed')
+  if(action==='practice'&&isClub()&&data.practice.club?.index===levels.length&&mode==='daily')data.practice.club=freshClub()
   if(action==='practice'&&isRare()&&data.practice.quiz?.index===3&&mode==='daily')data.practice.quiz=freshQuiz(data.practice.quiz.ids)
   if(mode!==action){game().lastRound=round;mode=action;round=game().lastRound||(game().letters.result&&!game().numbers.result?'numbers':'letters')}
   render();break
  case 'letters':case 'numbers':round=action;render();break
  case 'new':
-  if(isRare())modal('Start another quiz?','<p>Your current practice answers will be cleared.</p><div class="actions">'+button('close','Cancel')+button('rareNew','New quiz','','primary')+'</div>')
+  if(isClub())modal('New practice quiz?','<p>Your current practice run in One in 100 will be cleared.</p><div class="actions">'+button('close','Cancel')+button('clubNew','New quiz','','primary')+'</div>')
+  else if(isRare())modal('Start another quiz?','<p>Your current practice answers will be cleared.</p><div class="actions">'+button('close','Cancel')+button('rareNew','New quiz','','primary')+'</div>')
   else setup()
   break
  case 'deal':
-  data.practice={...createGame(practiceKey(),$('#mix').value),quiz:data.practice?.quiz};mode='practice'
+  data.practice={...createGame(practiceKey(),$('#mix').value),quiz:data.practice?.quiz,club:data.practice?.club};mode='practice'
   
   dialog.close();render();break
  case 'share':share();break
  case 'pass':modal('Skip this round?','<p>You’ll score zero for this round and see the solution. '+(mode==='daily'?'You can’t replay it today.':'')+'</p><div class="actions">'+button('close','Keep playing')+button('skip','Skip round','','primary')+'</div>');break
  case 'skip':dialog.close();finish(game(),round,'pass');break
  case 'stats':showStats();break
- case 'help':if(isRare()){rareHelp();break}modal('How to play','<p>Play either round first. Press OK on the rules screen to reveal the puzzle and start the one-minute timer. The clock keeps running if you switch away. Turn it off in Settings before you start.</p><h3>Letters</h3><p>Tap the tiles or type a word of three or more letters. Use each tile at most once. Shuffle keeps your answer intact. Submit a valid word to finish. Earn one point per letter, or 10 points if you match the longest possible word.</p><h3>Numbers</h3><p>Pick a number, an operator and a second number. Your result replaces the first tile. Keep combining tiles using positive whole numbers. Submit scores the closest result you made.</p><p>Hit the target for 10 points, get within 5 for 7 points or within 10 for 4 points.</p><p>When time runs out, we score your current valid word or closest calculation. Daily puzzles refresh at midnight UK time.</p>'+ok());break
- case 'settings':modal('Settings','<label>Daily Double timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>New Daily Double rounds get 60 seconds when enabled. Lowbrow is always untimed.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
-  for(const k of ['timed','sound'])$('#'+k).onchange=e=>{data.options[k]=e.target.checked;render();if(k==='sound')sound()};break
+ case 'help':if(isClub()){clubHelp();break}if(isRare()){rareHelp();break}modal('How to play','<p>Play either round first. Press OK on the rules screen to reveal the puzzle and start the one-minute timer. The clock keeps running if you switch away. Turn it off in Settings before you start.</p><h3>Letters</h3><p>Tap the tiles or type a word of three or more letters. Use each tile at most once. Shuffle keeps your answer intact. Submit a valid word to finish. Earn one point per letter, or 10 points if you match the longest possible word.</p><h3>Numbers</h3><p>Pick a number, an operator and a second number. Your result replaces the first tile. Keep combining tiles using positive whole numbers. Submit scores the closest result you made.</p><p>Hit the target for 10 points, get within 5 for 7 points or within 10 for 4 points.</p><p>When time runs out, we score your current valid word or closest calculation. Daily puzzles refresh at midnight UK time.</p>'+ok());break
+ case 'settings':modal('Settings','<label>Daily Double timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>New Daily Double rounds get 60 seconds when enabled.</p><label>One in 100 timer <input type="checkbox" id="clubTimed" '+(data.options.clubTimed?'checked':'')+'></label><p>Applies to the next puzzle. Each timed puzzle gets 30 seconds. Lowbrow is always untimed.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
+  for(const k of ['timed','clubTimed','sound'])$('#'+k).onchange=e=>{data.options[k]=e.target.checked;render();if(k==='sound')sound()};break
  case 'privacy':modal('Privacy','<p>Teatime saves your puzzles, settings and scores in this browser’s local storage. Clear this site’s data in your browser to remove them.</p><p>The game doesn’t send your answers to a server. It uses no third-party analytics or advertising cookies. Your hosting provider may process requests when you load the page.</p><p>Sharing is optional. Your result contains the date and scores, without your answers.</p>'+ok());break
- case 'about':modal('About Teatime','<p>Daily Double and Lowbrow refresh at midnight UK time. Play as many practice games as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
+ case 'about':modal('About Teatime','<p>Daily Double, Lowbrow and One in 100 refresh at midnight UK time. Play as many practice games as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
  default:play(action,i,op)
  }
 }
@@ -403,7 +480,10 @@ document.addEventListener('click',e=>{
  if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
 })
 document.addEventListener('keydown',e=>{
- if(isRare()||dialog.open||e.altKey||e.ctrlKey||e.metaKey||current().result||!current().started)return
+ if(isClub()&&!dialog.open&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[a-d]$/i.test(e.key)){
+  e.preventDefault();handle('clubChoose','abcd'.indexOf(e.key.toLowerCase()));return
+ }
+ if(section!=='double'||dialog.open||e.altKey||e.ctrlKey||e.metaKey||current().result||!current().started)return
  const k=e.key
  if(k==='Enter'&&document.activeElement.closest('button,a'))return
  if(k==='Enter'){e.preventDefault();handle('submit')}

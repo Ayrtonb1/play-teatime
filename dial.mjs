@@ -131,3 +131,29 @@ export function showColumn(value,animate,summary){
  }
  paint(start)
 }
+
+export function showArena(label,caption,lit){
+ cancelAnimationFrame(frame)
+ kind='arena'
+ let lights='',count=0
+ for(const [r,n] of [[132,28],[158,34],[184,38]]){
+  for(let i=0;i<n;i++){
+   const [x,y]=point((i+(n===34 ? .5 : 0))*360/n,r)
+   lights+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="7.3" fill="'+(count++<lit?'url(#lamp)':'#255265')+'"/>'
+  }
+ }
+ document.querySelector('#dial').innerHTML=`<svg class="arena" viewBox="0 0 400 400" aria-hidden="true" text-anchor="middle" font-family="Outfit, sans-serif">
+ <defs>
+ <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".55" stop-color="#fff8b0"/><stop offset="1" stop-color="#eb9f38"/></radialGradient>
+ <radialGradient id="centre" cy=".75"><stop stop-color="#105867"/><stop offset="1" stop-color="#051627"/></radialGradient>
+ <linearGradient id="edge" x2=".5" y2="1"><stop stop-color="#fff1b9"/><stop offset=".35" stop-color="#a27549"/><stop offset=".63" stop-color="#ffc269"/><stop offset="1" stop-color="#fff0b0"/></linearGradient>
+ </defs>
+ <circle cx="200" cy="200" r="197" stroke="#76f4ed" stroke-width="2" fill="#001426" fill-opacity=".68"/>
+ <circle cx="200" cy="200" r="171" stroke="#358a96" fill="none"/>
+ <circle cx="200" cy="200" r="145" stroke="#358a96" fill="none"/>
+ ${lights}
+ <circle cx="200" cy="200" r="114" fill="url(#centre)" stroke="url(#edge)" stroke-width="5"/>
+ <circle id="arc" cx="200" cy="200" r="104" fill="none" stroke="#68f7e2" stroke-width="4" pathLength="100" transform="rotate(-90 200 200)"/>
+ <text x="200" y="215" fill="#fff4ce" font-weight="750" font-size="${label.length>2?78:97}" letter-spacing="-4">${label}</text>
+ <text x="200" y="252" fill="#98f4eb" font-size="19" font-weight="600" letter-spacing="2">${caption}</text></svg>`
+}

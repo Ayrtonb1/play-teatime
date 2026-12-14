@@ -243,3 +243,57 @@ body.rare{--amber:#ffdb91;--muted:#d2c5da;--rule:#ffccde38;background:radial-gra
  .rare .quiz input{padding-inline:15px}
  .rare .quiz form{gap:7px}
 }
+
+/* One in 100 */
+body.club{--amber:#ffda85;--muted:#b7dada;--rule:#81efea40;background:radial-gradient(ellipse at 45% 25%,#123c40,transparent 76%),#031820}
+.club header,.club .modes{background:#03191f}
+.club dialog{background:#08282e}
+.club .modes button[aria-pressed=true]{background:#1a655f}
+.club .stage{border-color:#79dac080;background:radial-gradient(ellipse 40% 77% at 77% 54%,#1bbaad 0,#096367 39%,transparent 84%),linear-gradient(120deg,#10444a,#031929 80%)}
+.club .stage:before{opacity:.8;background:repeating-linear-gradient(115deg,#58ffdf0a 0 1px,transparent 1px 32px),linear-gradient(130deg,#58ffdf10,transparent 35%)}
+.club .top{background:#03192299}
+.club .tabs{display:none}
+body.club #questions{display:flex}
+.club .score,.club .intro p,.club .result p,.club .startnote{color:#e1f5f2}
+.club .halo{background:repeating-radial-gradient(circle,transparent 0 20px,#8bffed36 21px 22px,transparent 23px 30px);width:150%}
+.club .halo:before,.club .halo:after{border-color:#c2ffee59}
+.club .arena{width:100%;display:block;filter:drop-shadow(0 0 12px #13f9df5c)}
+.club .intro h1{font-weight:680;font-size:clamp(3.4rem,5.7vw,5rem);margin:14px 0}
+.club h1 em{font:750 1.1em/.95 Outfit;color:var(--amber);letter-spacing:-.065em}
+.club .studio{padding-block:40px}
+.track{display:flex;list-style:none;gap:5px;margin:22px 0;padding:0;width:min(100%,440px)}
+.track li{flex:1;text-align:center;white-space:nowrap;background:#031e29;border:1px solid #82dad959;color:#a5ffea;padding:9px 0;border-radius:5px;font:600 1rem Outfit}
+.track .solved{background:#0e5a54}
+.track .missed{color:#ffc1b5;background:#522630}
+.track li:last-child:not(.missed){color:var(--amber);border-color:var(--amber)}
+.clubTitle{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+#remaining{font:600 1.42rem Outfit;color:#94ffef;font-variant-numeric:tabular-nums}
+#remaining.urgent{color:#ffb58e}
+.challenge h1{font:550 clamp(1.45rem,2.3vw,2.06rem)/1.22 DM;letter-spacing:-.03em;text-wrap:pretty;margin:12px 0 20px}
+.clue{padding:12px 6px;color:#fff3c9;background:#0116227d;border-block:1px solid var(--rule);text-align:center;white-space:pre-wrap;letter-spacing:.05em;font:600 clamp(1.25rem,2vw,1.75rem) Outfit;overflow-wrap:normal}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.choices button{background:linear-gradient(145deg,#155157,#06222e);border:1px solid #74cfbfaa;justify-content:start;min-height:56px;padding:8px 16px;font-size:1.15rem;box-shadow:0 3px #002129}
+.choices b{color:var(--amber);font:600 1rem Outfit;padding-right:14px;border-right:1px solid #75b7ac61}
+.choices button:is(:hover,:focus-visible){border-color:var(--amber);background:#12615c}
+.explanation,.picked{font-size:1.06rem;line-height:1.5;color:#d5f4ee;margin-top:14px}
+.explanation strong{color:var(--amber);font-size:1.25em}
+@media(min-width:761px) and (max-width:960px){nav{gap:20px}.brand{font-size:2rem}}
+@media(max-width:760px){
+ .club .stage{background:radial-gradient(ellipse 70% 240px at 50% 140px,#1da597,#095158 45%,transparent 100%),linear-gradient(145deg,#0c3c44,#041a29)}
+ .club .studio{padding-block:19px 26px}
+ .club .intro h1{font-size:2.65rem;margin:8px 0}
+ .club .halo{width:110%}
+ .club #dial{width:clamp(145px,22svh,190px)}
+ .club .isPlaying #dial{width:clamp(104px,16svh,148px)}
+ .track{gap:3px;margin:15px auto}
+ .track li{font-size:clamp(.73rem,3.25vw,.97rem);padding:7px 0}
+ .clubTitle{min-height:26px}
+ .challenge h1{font-size:clamp(1.18rem,5vw,1.46rem);margin:8px 0 15px}
+ .choices{margin:16px 0 0;gap:9px}
+ .choices button{font-size:1rem;min-height:48px;padding:7px 9px}
+ .choices b{font-size:.8rem;padding-right:8px}
+ .clue{font-size:1.12rem}
+ .explanation,.picked{font-size:1rem}
+ .club #below span{order:2;width:100%;justify-content:center}
+}
+@media(max-width:370px){nav button{font-size:.9rem}.choices button{font-size:.9rem;padding-inline:6px}.choices b{padding-right:4px}}
