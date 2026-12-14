@@ -1,15 +1,19 @@
+import {newQuiz,checkAnswer,quizTotal,topics} from './rare.mjs'
+import {showDial} from './dial.mjs'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
 const dialog=$('dialog'), board=$('#board'), under=$('#below')
 all('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
-all('.wings').forEach(el=>el.innerHTML='<i></i>'.repeat(10))
+
 const key='teatime:v1'
 let data={},storageOK=true
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{storageOK=false}
 data.options??={timed:true,sound:true}
 data.scores??={}
+data.rareScores??={}
+let section=data.section==='rare'?'rare':'double'
 let date=ukDate(),mode=data.mode==='practice'&&data.practice?'practice':'daily',round=data.round==='numbers'?'numbers':'letters',words=null,alertTimeout,audio
 const practiceKey=()=> 'practice-'+Date.now()+'-'+Math.random()
 if(data.daily?.key!==date){data.daily=createGame(date);if(mode==='daily')round='letters'}
@@ -18,7 +22,7 @@ const other=()=>round==='letters'?'numbers':'letters'
 const total=g=>(g.letters.result?.score||0)+(g.numbers.result?.score||0)
 const finished=g=>g.letters.result&&g.numbers.result
 const dateText=()=>new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'})
-function save(){data.mode=mode;data.round=round;try{localStorage.setItem(key,JSON.stringify(data))}catch{storageOK=false}}
+function save(){data.section=section;data.mode=mode;data.round=round;try{localStorage.setItem(key,JSON.stringify(data))}catch{storageOK=false}}
 function sound(hz=420){
  if(!data.options.sound)return
  try{
@@ -43,7 +47,7 @@ async function dictionary(){
 async function loadWords(){
  words=null
  await dictionary()
- if(round!=='letters'||current().result)return
+ if(isRare()||round!=='letters'||current().result)return
  if(!current().started)render()
  else if(!words)message('Word list unavailable. Tap Submit to retry.')
 }
@@ -55,19 +59,79 @@ const submit=()=>button('submit','Submit','check','primary')
 const lightweight=(act,text)=>'<button data-act="'+act+'">'+text+'</button>'
 function numberTiles(r){return r.steps.at(-1)?.tiles||r.numbers}
 const selectedWord=r=>r.used.map(i=>r.tiles[i]).join('')
+const isRare=()=>section==='rare'
+function freshQuiz(previous=[]){
+ const daily=data.daily.quiz??=newQuiz(date)
+ return newQuiz(practiceKey(),[...previous,...daily.ids])
+}
+const quiz=()=>game().quiz??=(mode==='daily'?newQuiz(date):freshQuiz())
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function startButton(ready=false){
+ if(ready)return words===false?button('retry','Retry loading words','refresh','primary'):button('begin','Loading…','','primary','disabled')
+ return button('begin','OK, start '+(isRare()?'quiz':'round'),'','primary')
+}
 function intro(){
  const letters=round==='letters'
  const sample=letters?'<b>T</b><b>E</b><b>A</b>':'<b>8</b> × <b>4</b> = <b>32</b>'
  const rules=letters
-  ? 'Use the nine tiles to make the longest word you can. Tap or type at least three letters, using each tile only once.'
-  : 'Combine six numbers to get as close to the target as you can. Pick a tile, an operator and another tile. Reuse the result. Only positive whole numbers count.'
- const points=letters?'Earn one point per letter, or 10 if you match the longest word.':'Score 10 for an exact match, 7 within five or 4 within ten.'
- const note=data.options.timed?'Press OK to start your 60 seconds.':'Press OK to play without a timer.'
- const ready=letters&&!words
- const control=ready
-  ? (words===false?button('retry','Retry loading words','refresh','primary'):button('begin','Loading…','','primary','disabled'))
-  : button('begin','OK','','primary')
- return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h2>'+(letters?'Letters':'Numbers')+' round</h2><p>'+rules+'</p><p>'+points+'</p><div class="startnote">'+(ready&&words===false?'Couldn’t load the word list.':(data.options.timed?icon('clock'):'')+note)+'</div>'+control+'</div>'
+  ? 'Find the longest word you can using nine letters. Tap the tiles or type your word. Use each tile at most once.'
+  : 'Use up to six numbers to reach the target. Pick a tile, an operator and another tile. You can use each result in your next calculation.'
+ const points=letters?'Three letters minimum. Score a point per letter, or 10 for matching the longest word.':'Keep results positive and whole. Score 10 for an exact match, 7 within five or 4 within ten.'
+ const note=letters&&words===false?'Word list unavailable':data.options.timed?'60 seconds':'Untimed'
+ return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' round</h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
+}
+function quizIntro(){
+ return '<div class="intro"><div class="overline">Lowest score wins</div><h1>Rare Find</h1><p>Three questions. Give a correct answer you think few other people will remember. The rarer your answer, the fewer points you get.</p><p>A perfect answer scores zero. A miss or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
+}
+function quizBoard(q){
+ if(!q.started)return quizIntro()
+ const n=q.index,summary=n===3,topic=topics[q.ids[n]],answer=q.answers[n]
+ const top=summary?'Your result':topic.category
+ let out='<div class="quiz"><div class="overline">'+top+'</div>'
+ if(summary){
+  const points=quizTotal(q)
+  out+='<h1>'+ (points===0?'A perfect zero!':points+' points')+'</h1><p>Average per question · '+Math.round(points/3)+'</p><ol>'+q.answers.map((a,i)=>'<li><span>'+escapeText(topics[q.ids[i]].category)+' · '+escapeText(a.name)+'</span><b>'+a.points+' pts</b></li>').join('')+'</ol><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('rareNew','New quiz','refresh','primary'))+'</div>'
+ }else if(!answer){
+  out+='<h1>'+topic.prompt+'</h1><form id="guess"><input maxlength="72" id="entry" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" required><button class="key primary" type="submit">Submit</button></form><button class="pass" data-act="rarePass">Pass (+100)</button>'
+ }else{
+  const best=topic.answers.at(-1)
+  const title=answer.pass?'Passed':!answer.correct?'Not on the list':answer.points===0?'A perfect zero!':answer.points<15?'A rare find!':'Correct!'
+  out+='<h1>'+title+'</h1><p>'+escapeText(answer.name)+' · <strong>'+answer.points+' points</strong></p>'
+  if(answer.points!==0)out+='<p>A zero-point answer was <strong>'+best.name+'</strong>.</p>'
+  out+='<details><summary>See all '+topic.answers.length+' answers</summary><p>'+topic.prompt+'</p><ol>'+[...topic.answers].reverse().map(a=>'<li>'+a.name+'<b>'+a.points+' pts</b></li>').join('')+'</ol></details><div class="actions">'+button('rareNext',n===2?'See total':'Next question','','primary')+'</div>'
+ }
+ return out+'</div>'
+}
+function renderQuiz(animate=false){
+ clearTimeout(alertTimeout)
+ const q=quiz(),ans=q.answers[q.index]
+ $('#questions').textContent=!q.started?'Three questions':q.index===3?'Quiz complete':'Question '+(q.index+1)+' of 3'
+ $('#scoreLabel').textContent='Total'
+ $('#score').textContent=String(quizTotal(q)).padStart(2,'0')
+ $('#max').textContent='pts'
+ board.innerHTML=quizBoard(q)
+ showDial(true,ans?.points??(q.index===3?Math.round(quizTotal(q)/3):null),null,animate)
+ if($('#entry')){
+  $('#entry').value=q.draft||''
+  $('#entry').addEventListener('input',e=>{q.draft=e.target.value;save()})
+  $('#guess').onsubmit=e=>{e.preventDefault();submitQuiz(false)}
+ }
+ hints();save()
+}
+function submitQuiz(pass){
+ const q=quiz()
+ if(!q.started||q.index>=3||q.answers[q.index])return
+ const value=$('#entry')?.value.trim()||''
+ if(!pass&&!value)return message('Type an answer or choose Pass.')
+ const a=pass?null:checkAnswer(topics[q.ids[q.index]],value)
+ q.answers.push({name:pass?'Pass':a?.name||value,points:a?.points??100,correct:!!a,pass})
+ q.draft=''
+ if(mode==='daily'&&q.answers.length===3)data.rareScores[date]=quizTotal(q)
+ sound(!a?225:a.points===0?970:650)
+ render(true)
+}
+function rareHelp(){
+ modal('Rare Find','<p>Think of a correct answer that other people might overlook. Enter one answer per question. There’s no timer.</p><h3>How scoring works</h3><p>We rank answers by how familiar we think they are. The scores are editorial estimates, not survey results. Each list has a zero-point answer. An incorrect answer or pass scores 100.</p><p>We ignore capital letters, spaces, accents and punctuation. Check your spelling before submitting. After each question you can see the full list and scores.</p><p>The dial shows the points for each answer. Add up the three scores and aim for the lowest total. A fresh daily quiz arrives at midnight UK time.</p>'+ok())
 }
 function letterBoard(r){
  return '<p class="prompt">Make the longest word you can.</p><div class="rack">'+
@@ -96,6 +160,11 @@ function resultBoard(g,type){
  '<div class="actions">'+(done?(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('new','New game','dice','primary')):button(other(),letters?'Play numbers':'Play letters',letters?'calc':'abc','primary'))+'</div></div>'
 }
 function hints(){
+ if(isRare()){
+  under.className=''
+  under.innerHTML=lightweight('help','How are answers scored?')+'<span>Editorial scores · no survey data</span>'+(mode==='practice'&&quiz().index!==3?lightweight('new','New quiz'):'')
+  return
+ }
  const r=current(),letters=round==='letters'
  under.className=''
  if(!r.started&&!r.result){
@@ -118,25 +187,31 @@ function message(s){
  under.className='alert';under.setAttribute('role','status');under.textContent=s
  alertTimeout=setTimeout(hints,2800)
 }
-function render(){
+function render(animate=false){
  clearTimeout(alertTimeout)
  const g=game(),r=current()
- $('#title').textContent=mode==='daily'?'Daily Double':'Practice'
- $('#date').textContent=mode==='daily'?dateText():'Unlimited puzzles'
- for(const b of all('nav button,.tabs button'))b.setAttribute('aria-pressed',[mode,round].includes(b.dataset.act))
+ document.body.classList.toggle('rare',isRare())
+ document.title='Teatime | '+(isRare()?'Rare Find':'Daily Double')
+ $('#date').textContent=mode==='daily'?(matchMedia('(max-width: 540px)').matches?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'}):dateText()):'Unlimited practice'
+ for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
+ $('.stage').classList.toggle('isPlaying',isRare()?quiz().started:!!(r.started&&!r.result))
+ if(isRare()){renderQuiz(animate);return}
  for(const type of ['letters','numbers']){
   const tab=$('[data-act='+type+']')
   tab.innerHTML=icon(g[type].result?'check':type==='letters'?'abc':'calc')+(type==='letters'?'Letters':'Numbers')
  }
- $('#score').textContent=total(g)+(total(g)===1?' pt':' pts')
+ $('#scoreLabel').textContent='Score'
+ $('#score').textContent=String(total(g)).padStart(2,'0')
+ $('#max').textContent='/ 20'
  board.innerHTML=r.result?resultBoard(g,round):!r.started?intro():round==='letters'?letterBoard(r):numberBoard(r)
  hints();clock();save()
 }
 function clock(){
- const r=current(),time=$('#time')
- const remain=r.result?r.result.seconds:r.deadline?Math.max(0,Math.ceil((r.deadline-Date.now())/1000)):r.started||!data.options.timed?null:60
- time.textContent=remain===null?'∞':remain===60?'1:00':'0:'+String(remain).padStart(2,'0')
- time.classList.toggle('low',remain!==null&&remain<=10)
+ if(isRare())return
+ const r=current()
+ const deadline=!r.result&&r.deadline||null
+ const value=r.result?r.result.seconds:deadline?60:r.started||!data.options.timed?null:60
+ showDial(false,deadline&&matchMedia('(prefers-reduced-motion: reduce)').matches?Math.ceil((deadline-Date.now())/1000):value,deadline)
 }
 function start(r){
  if(r.started||r.result||(round==='letters'&&!words))return
@@ -170,10 +245,10 @@ function finish(g,type,reason){
  }
  r.result=result
  if(g===data.daily&&finished(g))data.scores[g.key]=total(g)
- if(g===game()&&type===round){
+ if(g===game()&&type===round&&!isRare()){
   if(dialog.open)dialog.close()
   sound(result.score?820:255);render()
- }else{save();if(g===game())render()}
+ }else{save();if(g===game()&&!isRare())render()}
 }
 function tick(){
  const day=ukDate()
@@ -238,12 +313,13 @@ function modal(title,html){
 }
 const ok=()=>'<div class="actions">'+button('close','Got it','','primary')+'</div>'
 function showStats(){
- const scores=Object.entries(data.scores).sort().reverse()
+ const history=isRare()?data.rareScores:data.scores
+ const scores=Object.entries(history).sort().reverse()
  let streak=0,day=Date.parse(date)
- if(!(date in data.scores))day-=86400000
- while(new Date(day).toISOString().slice(0,10) in data.scores){streak++;day-=86400000}
- const items=[[scores.length,'Days played'],[streak,'Day streak'],[scores.length?(scores.reduce((a,b)=>a+b[1],0)/scores.length).toFixed(1):'–','Average score'],[scores.length?Math.max(...Object.values(data.scores)):'–','Best score']]
- modal('Daily stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>Finish both daily rounds to record your score out of 20. '+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
+ if(!(date in history))day-=86400000
+ while(new Date(day).toISOString().slice(0,10) in history){streak++;day-=86400000}
+ const items=[[scores.length,'Days played'],[streak,'Day streak'],[scores.length?(scores.reduce((a,b)=>a+b[1],0)/scores.length).toFixed(1):'–','Average score'],[scores.length?(isRare()?Math.min:Math.max)(...Object.values(history)):'–','Best score']]
+ modal(isRare()?'Rare Find stats':'Daily Double stats','<div class="stats">'+items.map(([v,t])=>'<div><b>'+v+'</b>'+t+'</div>').join('')+'</div><p>'+(isRare()?'Lowest total wins. Complete three daily questions to record a score. ':'Finish both daily rounds to record your score out of 20. ')+(storageOK?'Stats are saved in this browser.':'Storage is unavailable. Scores will be lost on reload.')+'</p>'+ok())
 }
 function setup(){
  const mix=data.practice?.numbers.mix||'Mixed'
@@ -254,7 +330,7 @@ function setup(){
 }
 async function share(){
  const g=data.daily
- const text='Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20'
+ const text=(isRare()?'Teatime • Rare Find\n'+dateText()+'\n'+g.quiz.answers.map(a=>a.points).join(' + ')+' = '+quizTotal(g.quiz)+' points. Can you go lower?':'Teatime • Daily Double\n'+dateText()+'\nLetters '+g.letters.result.score+'/10 · Numbers '+g.numbers.result.score+'/10\nTotal '+total(g)+'/20')+'\nhttps://ayrtonb1.github.io/play-teatime/'
  try{
   if(window.webkit?.messageHandlers?.teatimeShare)window.webkit.messageHandlers.teatimeShare.postMessage(text)
   else if(navigator.share)await navigator.share({text})
@@ -265,38 +341,53 @@ function handle(action,i,op){
  tick()
  switch(action){
  case 'close':dialog.close();break
- case 'begin':start(current());break
+ case 'double':case 'rare':section=action;render();break
+ case 'begin':
+  if(isRare()){quiz().started=true;render();$('#entry')?.focus({preventScroll:true})}
+  else start(current())
+  break
+ case 'rarePass':submitQuiz(true);break
+ case 'rareNext':
+  if(quiz().answers[quiz().index])quiz().index++
+  render();$('#entry')?.focus({preventScroll:true});break
+ case 'rareNew':
+  if(mode==='practice'){game().quiz=freshQuiz(quiz().ids);dialog.close();render()}
+  break
  case 'retry':loadWords();render();break
  case 'practice':
  case 'daily':
   if(action==='practice'&&!data.practice)data.practice=createGame(practiceKey(),'Mixed')
-  if(mode!==action){mode=action;round=game().letters.result&&!game().numbers.result?'numbers':'letters'}
+  if(action==='practice'&&isRare()&&data.practice.quiz?.index===3&&mode==='daily')data.practice.quiz=freshQuiz(data.practice.quiz.ids)
+  if(mode!==action){game().lastRound=round;mode=action;round=game().lastRound||(game().letters.result&&!game().numbers.result?'numbers':'letters')}
   render();break
  case 'letters':case 'numbers':round=action;render();break
- case 'new':setup();break
+ case 'new':
+  if(isRare())modal('Start another quiz?','<p>Your current practice answers will be cleared.</p><div class="actions">'+button('close','Cancel')+button('rareNew','New quiz','','primary')+'</div>')
+  else setup()
+  break
  case 'deal':
-  data.practice=createGame(practiceKey(),$('#mix').value);mode='practice'
+  data.practice={...createGame(practiceKey(),$('#mix').value),quiz:data.practice?.quiz};mode='practice'
   
   dialog.close();render();break
  case 'share':share();break
  case 'pass':modal('Skip this round?','<p>You’ll score zero for this round and see the solution. '+(mode==='daily'?'You can’t replay it today.':'')+'</p><div class="actions">'+button('close','Keep playing')+button('skip','Skip round','','primary')+'</div>');break
  case 'skip':dialog.close();finish(game(),round,'pass');break
  case 'stats':showStats();break
- case 'help':modal('How to play','<p>Play either round first. Press OK on the rules screen to reveal the puzzle and start the one-minute timer. The clock keeps running if you switch away. Turn it off in Settings before you start.</p><h3>Letters</h3><p>Tap the tiles or type a word of three or more letters. Use each tile once. Shuffle keeps your answer intact. Submit a valid word to finish. Earn one point per letter, or 10 points if you match the longest possible word.</p><h3>Numbers</h3><p>Pick a number, an operator and a second number. Your result replaces the first tile. Keep combining tiles using positive whole numbers. Submit scores the closest result you made.</p><p>Hit the target for 10 points, get within 5 for 7 points or within 10 for 4 points.</p><p>When time runs out, we score your current valid word or closest calculation. Daily puzzles refresh at midnight UK time.</p>'+ok());break
- case 'settings':modal('Settings','<label>One-minute timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>Timer changes apply to rounds you haven’t started yet.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
+ case 'help':if(isRare()){rareHelp();break}modal('How to play','<p>Play either round first. Press OK on the rules screen to reveal the puzzle and start the one-minute timer. The clock keeps running if you switch away. Turn it off in Settings before you start.</p><h3>Letters</h3><p>Tap the tiles or type a word of three or more letters. Use each tile at most once. Shuffle keeps your answer intact. Submit a valid word to finish. Earn one point per letter, or 10 points if you match the longest possible word.</p><h3>Numbers</h3><p>Pick a number, an operator and a second number. Your result replaces the first tile. Keep combining tiles using positive whole numbers. Submit scores the closest result you made.</p><p>Hit the target for 10 points, get within 5 for 7 points or within 10 for 4 points.</p><p>When time runs out, we score your current valid word or closest calculation. Daily puzzles refresh at midnight UK time.</p>'+ok());break
+ case 'settings':modal('Settings','<label>Daily Double timer <input type="checkbox" id="timed" '+(data.options.timed?'checked':'')+'></label><p>New Daily Double rounds get 60 seconds when enabled. Rare Find is always untimed.</p><label>Sound effects <input type="checkbox" id="sound" '+(data.options.sound?'checked':'')+'></label>'+ok())
   for(const k of ['timed','sound'])$('#'+k).onchange=e=>{data.options[k]=e.target.checked;render();if(k==='sound')sound()};break
  case 'privacy':modal('Privacy','<p>Teatime saves your puzzles, settings and scores in this browser’s local storage. Clear this site’s data in your browser to remove them.</p><p>The game doesn’t send your answers to a server. It uses no third-party analytics or advertising cookies. Your hosting provider may process requests when you load the page.</p><p>Sharing is optional. Your result contains the date and scores, without your answers.</p>'+ok());break
- case 'about':modal('About Teatime','<p>Two puzzles for your tea break, with a new Daily Double every midnight UK time. Practice as often as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
+ case 'about':modal('About Teatime','<p>Daily Double and Rare Find refresh at midnight UK time. Play as many practice games as you like.</p><p>Teatime is an independent puzzle game. It has no affiliation with a television programme or broadcaster.</p><p>Our English <a href="words-license.txt" target="_blank">word list</a> includes British and American spellings. Some uncommon words and names may be missing or accepted.</p><p>Fonts licensed under the SIL Open Font Licence include <a href="fonts/fraunces-LICENSE.txt" target="_blank">Fraunces</a>, <a href="fonts/dm-sans-LICENSE.txt" target="_blank">DM Sans</a> and <a href="fonts/outfit-LICENSE.txt" target="_blank">Outfit</a>.</p>'+ok());break
  default:play(action,i,op)
  }
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
- if(b&&!b.disabled){handle(b.dataset.act,Number(b.dataset.i),b.dataset.op);return}
+ if(b?.dataset.act&&!b.disabled){handle(b.dataset.act,Number(b.dataset.i),b.dataset.op);return}
  if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
 })
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||current().result||!current().started)return
+ if(isRare()||dialog.open||e.altKey||e.ctrlKey||e.metaKey||current().result||!current().started)return
  const k=e.key
  if(k==='Enter'&&document.activeElement.closest('button,a'))return
  if(k==='Enter'){e.preventDefault();handle('submit')}

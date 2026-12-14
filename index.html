@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teatime | Daily Double</title>
-<meta name="theme-color" content="#fffaf0">
-<meta name="description" content="Play Teatime’s Daily Double. Find the longest word, then use six numbers to reach the target. Two fresh puzzles every day, plus unlimited practice.">
+<meta name="theme-color" content="#081831">
+<meta name="description" content="Play Daily Double against the clock or try Rare Find, a quiz where the least obvious answer wins. New games every midnight UK time.">
 <link rel="icon" href="tv.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/fraunces.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
 <body>
 <header><div class="bar">
 <a class="brand" href="./" aria-label="Teatime home"><img src="tv.svg" alt="">Teatime</a>
-<nav aria-label="Play mode"><button data-act="daily"><i data-i="calendar"></i>Daily</button><button data-act="practice"><i data-i="dice"></i>Practice</button></nav>
+<nav aria-label="Games"><button data-act="double">Daily Double</button><button data-act="rare">Rare Find</button></nav>
 <div class="tools">
 <button title="Statistics" aria-label="Statistics" data-act="stats"><i data-i="stats"></i></button>
 <button title="How to play" aria-label="How to play" data-act="help"><i data-i="help"></i></button>
@@ -21,18 +21,21 @@
 </div></div></header>
 <main>
 <div class="heading">
-<h1><svg viewBox="0 0 40 54" aria-hidden="true"><path d="M35 16 19 3l-6 7 19 11zm-7 10L2 23v9l26-1zm3 10L9 44l5 8 20-11z"/></svg><span id="title">Daily Double</span><svg viewBox="0 0 40 54" aria-hidden="true"><path d="M35 16 19 3l-6 7 19 11zm-7 10L2 23v9l26-1zm3 10L9 44l5 8 20-11z"/></svg></h1>
-<div class="date" id="date"></div>
+<div class="date"><i data-i="calendar"></i><span id="date"></span></div>
+<div class="modes" role="group" aria-label="Play mode"><button data-act="daily">Daily</button><button data-act="practice">Practice</button></div>
 </div>
 <section class="stage" aria-label="Puzzle board">
-<div class="wings left"></div><div class="wings right"></div>
 <div class="top">
-<div class="tabs" role="group" aria-label="Puzzle"><button data-act="letters"><i data-i="abc"></i>Letters</button><button data-act="numbers"><i data-i="calc"></i>Numbers</button></div>
-<div class="meters"><span><i data-i="star"></i><b id="score">0 pts</b></span><span id="timer"><i data-i="clock"></i><b id="time">1:00</b></span></div>
+<div class="tabs" role="group" aria-label="Puzzle"><button data-act="letters">Letters</button><button data-act="numbers">Numbers</button></div>
+<div id="questions"></div>
+<div class="score"><span id="scoreLabel">Score</span><b id="score">00</b><span id="max">/ 20</span></div>
 </div>
-<div id="board" aria-live="polite"></div>
+<div class="studio">
+<div class="instrument"><div class="halo"></div><div id="dial"></div></div>
+<div id="board"></div>
+</div>
 </section>
-<div id="below"></div>
+<div id="below" role="status"></div>
 <aside id="ad" aria-label="Advertisement" hidden></aside>
 </main>
 <footer><div><span>© 2026 Teatime</span><button data-act="privacy">Privacy</button><button data-act="about">About</button></div></footer>
