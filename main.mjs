@@ -2,6 +2,7 @@ import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs'
 import {newQuiz,checkAnswer,quizTotal,topics} from './rare.mjs'
 import {showDial,showColumn,showArena} from './dial.mjs'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
+import {backdrop} from './studio.mjs'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
@@ -89,11 +90,11 @@ function intro(){
  const letters=round==='letters'
  const sample=letters?'<b>T</b><b>E</b><b>A</b>':'<b>8</b> × <b>4</b> = <b>32</b>'
  const rules=letters
-  ? 'Find the longest word you can using nine letters. Tap the tiles or type your word. Use each tile at most once.'
-  : 'Use up to six numbers to reach the target. Pick a tile, an operator and another tile. You can use each result in your next calculation.'
- const points=letters?'Three letters minimum. Score a point per letter, or 10 for matching the longest word.':'Keep results positive and whole. Score 10 for an exact match, 7 within five or 4 within ten.'
+  ? 'Make the longest word you can from nine letters. Tap or type at least three, using each tile only once.'
+  : 'Pick a number, an operation and a second number. Use the result to get closer to the target.'
+ const points=letters?'Score a point per letter, or 10 if you match the longest word.':'Positive whole numbers only. Score 10 for a hit, 7 within five or 4 within ten.'
  const note=letters&&words===false?'Word list unavailable':data.options.timed?'60 seconds':'Untimed'
- return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' round</h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
+ return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' <em>round</em></h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
 }
 const club=()=>game().club??=(mode==='daily'?newClub(date):freshClub())
 function freshClub(){
@@ -124,7 +125,7 @@ function renderClub(){
  }).join('')+'</ol>'
  let html
  if(intro){
-  html='<div class="intro"><div class="overline">The logic challenge</div><h1>One in <em>100</em></h1><p>Six puzzles get trickier as the lights go out. Pick one of four answers and see the reasoning after each round.</p>'+track+'<p>Everyone gets a shot at the 1% puzzle. Can you solve all six?</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30s each':'Untimed')+'</span></div></div>'
+  html='<div class="intro"><h1>One in <em>100</em></h1><p>Pick the right answer from four. The puzzles get harder as the lights go out.</p>'+track+'<p>Even if you slip up, you still get a go at the 1% puzzle.</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30s each':'Untimed')+'</span></div></div>'
  }else if(done){
   const final=g.answers.at(-1).correct
   html='<div class="result"><small>'+(final?'1% puzzle solved':'Six puzzles complete')+'</small><h2>'+(score===6?'A perfect six!':score+' out of 6')+'</h2>'+track+
@@ -141,7 +142,7 @@ function renderClub(){
  }
  board.innerHTML=html
  under.className=''
- under.innerHTML=lightweight('help','How to play')+'<span>Percentages indicate difficulty</span>'+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
+ under.innerHTML=lightweight('help','How to play')+'<span>Percentages show difficulty</span>'+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
  clubClock();save()
 }
 function answerClub(owner,choice){
@@ -156,7 +157,7 @@ function clubHelp(){
  modal('One in 100','<p>Six logic puzzles build up to the 1% question. The percentages describe difficulty and are estimates. Each correct answer is worth one point.</p><p>Choose A, B, C or D by tapping or pressing the matching key. A choice locks in straight away. You can still try the next puzzle if you miss one.</p><p>Press OK to start. The 30-second clock keeps running if you leave. Take as long as you like to read the explanation. Switch off the timer in Settings before the next puzzle for untimed play.</p><p>The daily challenge changes at midnight UK time. Practice has separate puzzles and unlimited retries.</p>'+ok())
 }
 function quizIntro(){
- return '<div class="intro"><div class="overline">Lowest score wins</div><h1>Low<span>brow</span></h1><p>Think of a correct answer that most people would miss. The less obvious it is, the further the score drops.</p><p>Aim for zero on all three questions. A wrong answer or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
+ return '<div class="intro"><h1>Low<span>brow</span></h1><p>What’s the answer nobody else would think of? The more obscure it is, the fewer points you score.</p><p>Lowest score wins. A perfect answer gets zero. A wrong answer or a pass costs 100 points.</p><div class="start">'+startButton()+'<span class="startnote">'+icon('clock')+'Untimed</span></div></div>'
 }
 function quizBoard(q){
  if(!q.started)return quizIntro()
@@ -240,7 +241,7 @@ function resultBoard(g,type){
 function hints(){
  if(isRare()){
   under.className=''
-  under.innerHTML=lightweight('help','How are answers scored?')+'<span>Editorial scores · no survey data</span>'+(mode==='practice'&&quiz().index!==3?lightweight('new','New quiz'):'')
+  under.innerHTML=lightweight('help','How are answers scored?')+'<span>Scores are estimated</span>'+(mode==='practice'&&quiz().index!==3?lightweight('new','New quiz'):'')
   return
  }
  const r=current(),letters=round==='letters'
@@ -271,7 +272,13 @@ function render(animate=false){
  document.body.classList.toggle('rare',isRare())
  document.body.classList.toggle('club',isClub())
  document.title='Teatime | '+(isClub()?'One in 100':isRare()?'Lowbrow':'Daily Double')
- $('#date').textContent=mode==='daily'?(matchMedia('(max-width: 540px)').matches?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'}):dateText()):'Unlimited practice'
+ const [weekday,calendar]=dateText().split(', ')
+ $('#date').innerHTML='<b>'+weekday+'</b> '+calendar
+ const scenery=$('#scenery')
+ if(scenery.dataset.game!==section){
+  scenery.dataset.game=section
+  scenery.innerHTML=backdrop(section)
+ }
  for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
  $('.stage').classList.toggle('isPlaying',isClub()?club().index>=0:isRare()?quiz().started:!!(r.started&&!r.result))
  if(isRare()){renderQuiz(animate);return}
@@ -280,7 +287,7 @@ function render(animate=false){
  if(isClub()){renderClub();return}
  for(const type of ['letters','numbers']){
   const tab=$('[data-act='+type+']')
-  tab.innerHTML=icon(g[type].result?'check':type==='letters'?'abc':'calc')+(type==='letters'?'Letters':'Numbers')
+  tab.innerHTML=(g[type].result?icon('check'):'')+(type==='letters'?'Letters':'Numbers')
  }
  $('#scoreLabel').textContent='Score'
  $('#score').textContent=String(total(g)).padStart(2,'0')
@@ -329,7 +336,7 @@ function finish(g,type,reason){
  r.result=result
  if(g===data.daily&&finished(g))data.scores[g.key]=total(g)
  if(g===game()&&type===round&&section==='double'){
-  if(dialog.open)dialog.close()
+  if(dialog.open&&!$('#mix'))dialog.close()
   sound(result.score?820:255);render()
  }else{save();if(g===game()&&section==='double')render()}
 }
