@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teatime | Daily Double</title>
-<meta name="theme-color" content="#fbf6e8">
+<meta name="theme-color" content="#faf6e9">
 <meta name="description" content="Play Daily Double and One in 100. Solve letters, numbers and logic puzzles, with new games at midnight UK time.">
 <link rel="icon" href="tv.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/fraunces.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header><div class="bar">
@@ -28,21 +28,21 @@
 </div></header>
 <main>
 <section class="stage" aria-label="Puzzle board">
-<div class="top">
-<div class="tabs" role="group" aria-label="Puzzle"><button data-act="letters">Letters</button><button data-act="numbers">Numbers</button></div>
-<div id="questions"></div>
-<div class="score"><span id="scoreLabel">Score</span><b id="score">00</b><span id="max">/ 20</span></div>
-</div>
 <div class="studio">
-<div class="instrument"><div id="scenery" aria-hidden="true"></div><div id="dial"></div></div>
+<div class="instrument"><div id="scenery" aria-hidden="true"></div><div id="dial"></div><div id="still" aria-hidden="true"></div></div>
 <div id="board"></div>
+</div>
+<div class="tally">
+<div class="tabs" role="group" aria-label="Rounds"><button data-act="letters">Letters</button><button data-act="numbers">Numbers</button></div>
+<div id="questions"></div>
+<div class="score"><span id="scoreLabel">Total</span><i></i><b id="score">0</b><span id="max">/20</span></div>
 </div>
 </section>
 <div id="below" role="status"></div>
 <aside id="ad" aria-label="Advertisement" hidden></aside>
 </main>
-<footer><div><span>© 2026 Teatime</span><i class="testcard" aria-hidden="true"></i><button data-act="privacy">Privacy</button><button data-act="about">About</button></div></footer>
+<footer><div><span>© 2026 Teatime</span><span class="edition">Fresh puzzles at midnight UK time</span><button data-act="privacy">Privacy</button><button data-act="about">About</button></div></footer>
 <dialog aria-labelledby="modal-title"><button data-act="close" class="close" aria-label="Close"><i data-i="close"></i></button><div id="modal"></div></dialog>
 <noscript>Enable JavaScript to play Teatime.</noscript>
-<script type="module" src="main.mjs?v=2"></script>
+<script type="module" src="main.mjs?v=3"></script>
 </body></html>

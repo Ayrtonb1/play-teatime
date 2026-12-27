@@ -6,31 +6,28 @@ function tick(angle,r,length,width,colour){
 }
 function number(angle,r,value,large){
  const [x,y]=point(angle,r)
- return '<text x="'+x+'" y="'+(y+(large?9:6))+'" font-size="'+(large?28:18)+'" font-weight="'+(large?700:550)+'">'+value+'</text>'
+ return '<text x="'+x+'" y="'+(y+(large?11:7))+'" font-size="'+(large?34:22)+'" font-weight="'+(large?700:550)+'">'+value+'</text>'
 }
 export function face(){
  let marks='',numbers=''
   for(let i=0;i<60;i++){
    const major=i%5===0
-   marks+=tick(i*6,145,major?21:10,major?4:2,'#142d4d')
-   if(major)numbers+=number(i*6,103,i||60,i%15===0)
+   marks+=tick(i*6,175,major?24:11,major?5:2.5,'#142d4d')
+   if(major)numbers+=number(i*6,126,i||60,i%15===0)
   }
  return `<svg viewBox="0 0 400 400" aria-hidden="true" class="clockFace" text-anchor="middle" font-family="Outfit, sans-serif" fill="#102749">
- <circle cx="200" cy="200" r="197" fill="#fff0cb" stroke="#0d1d3b" stroke-width="5"/>
- <circle cx="200" cy="200" r="184" fill="#102951" stroke="#132140" stroke-width="5"/>
- <circle cx="200" cy="200" r="173" fill="none" stroke="#74a5df" stroke-width="2"/>
- <circle cx="200" cy="200" r="161" fill="#fff5de" stroke="#f9c452" stroke-width="4"/>
- <circle cx="200" cy="200" r="150" fill="none" stroke="#293453" stroke-opacity=".3"/>
+ <circle cx="200" cy="200" r="196" fill="#fff5dc" stroke="#17233b" stroke-width="6"/>
+ <circle cx="200" cy="200" r="182" fill="none" stroke="#17233b" stroke-width="2"/>
  <circle id="elapsed" cx="200" cy="200" r="74" stroke="#ffc24d" stroke-opacity=".5" stroke-width="148" stroke-dasharray="0 500" transform="rotate(-90 200 200)" fill="none"/>
  ${marks}${numbers}
- <text x="200" y="151" font-size="17" font-family="Brand, Georgia, serif" font-weight="650" letter-spacing="-.5">Teatime</text>
- <g id="hand"><path d="M198 62L194 232L206 232L202 62L200 48Z" transform="translate(2 3)" fill="#061831" opacity=".23"/>
- <path d="M198 62L195.8 231L204.2 231L202 62L200 48Z" fill="#e93429" stroke="#8a271c" stroke-width=".7"/>
- <path d="M200 52L200 230L197 230Z" fill="#fa5740"/></g>
+ <text x="200" y="140" font-size="22" font-family="Brand, Georgia, serif" font-weight="650" letter-spacing="-.5">Teatime</text>
+ <g id="hand"><path d="M198 62L194 232L206 232L202 62L200 27Z" transform="translate(2 3)" fill="#061831" opacity=".23"/>
+ <path d="M198 62L195.8 231L204.2 231L202 62L200 27Z" fill="#e93429" stroke="#8a271c" stroke-width=".7"/>
+ <path d="M200 32L200 230L197 230Z" fill="#fa5740"/></g>
  <g>
- <rect x="160" y="236" width="80" height="37" rx="5" fill="#fff" stroke="#e7dcc2" stroke-width="2"/>
- <rect x="160" y="234" width="80" height="37" rx="5" fill="#10203a" stroke="#90948e" stroke-width="2"/>
- <text id="digital" x="200" y="261" fill="#ffd681" font-family="Outfit" font-size="24" font-weight="600"></text></g>
+ <rect x="149" y="244" width="102" height="44" rx="6" fill="#d4c1a1"/>
+ <rect x="149" y="241" width="102" height="44" rx="6" fill="#17233b"/>
+ <text id="digital" x="200" y="274" fill="#ffd681" font-family="Outfit" font-size="32" font-weight="600"></text></g>
  <circle cx="200" cy="201" r="14" fill="#081832"/>
  <circle cx="200" cy="200" r="11" fill="#ffcb50"/>
  <circle cx="200" cy="200" r="5" fill="#1f3041"/>
@@ -83,7 +80,7 @@ export function showArena(label,caption,lit){
  <defs>
  <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".55" stop-color="#fff8b0"/><stop offset="1" stop-color="#eb9f38"/></radialGradient>
  </defs>
- <circle cx="200" cy="200" r="197" stroke="#76f4ed" stroke-width="2" fill="#001426" fill-opacity=".68"/>
+ <circle cx="200" cy="200" r="197" stroke="#378a84" stroke-width="2" fill="#082c34" />
  <circle cx="200" cy="200" r="171" stroke="#358a96" fill="none"/>
  <circle cx="200" cy="200" r="145" stroke="#358a96" fill="none"/>
  ${lights}

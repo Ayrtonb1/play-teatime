@@ -1,13 +1,14 @@
 import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs'
-import {showDial,showArena} from './dial.mjs?v=2'
+import {showDial,showArena} from './dial.mjs?v=3'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
-import {backdrop} from './studio.mjs?v=2'
+import {backdrop,foreground} from './studio.mjs?v=3'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
 const dialog=$('dialog'), board=$('#board'), under=$('#below')
 all('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
 
+$('#still').innerHTML=foreground()
 const key='teatime:v1'
 let data={},storageOK=true
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{storageOK=false}
@@ -67,14 +68,17 @@ function startButton(ready=false){
  return button('begin','OK, start round','','primary')
 }
 function intro(){
- const letters=round==='letters'
- const sample=letters?'<b>T</b><b>E</b><b>A</b>':'<b>8</b> × <b>4</b> = <b>32</b>'
+ const letters=round==='letters',timed=data.options.timed
+ const name=letters?'Letters':'Numbers'
+ const tiles=[...name.toUpperCase()].map(c=>'<b>'+c+'</b>').join('')
+ const heading='<h1 class="nameTiles" aria-label="'+name+' round"><span aria-hidden="true">'+tiles+'</span></h1>'
  const rules=letters
-  ? 'Make the longest word you can from nine letters. Tap or type at least three, using each tile only once.'
-  : 'Pick a number, an operation and a second number. Use the result to get closer to the target.'
- const points=letters?'Score a point per letter, or 10 if you match the longest word.':'Positive whole numbers only. Score 10 for a hit, 7 within five or 4 within ten.'
- const note=letters&&words===false?'Word list unavailable':data.options.timed?'60 seconds':'Untimed'
- return '<div class="intro"><div class="example" aria-hidden="true">'+sample+'</div><h1>'+(letters?'Letters':'Numbers')+' <em>round</em></h1><p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+'<span class="startnote">'+icon('clock')+note+'</span></div></div>'
+  ? (timed?'You’ve got a minute to find':'Find')+' the longest word you can from nine letters. Use at least three tiles, each just once.'
+  : (timed?'You’ve got a minute to get':'Get')+' as close to the target as you can with six numbers. Stick to positive whole numbers.'
+ const points=letters?'A point per letter, or 10 for the longest word.':'Score 10 for a bullseye, 7 if you’re within 5, or 4 if you’re within 10.'
+ const next=letters?'Numbers':'Letters',alt=game()[other()]
+ const switcher=lightweight(other(),alt.result?next+' result':alt.started?'Back to '+next:next+' first?')
+ return '<div class="intro">'+heading+'<p>'+rules+'</p><p>'+points+'</p><div class="start">'+startButton(letters&&!words)+switcher+'</div></div>'
 }
 const club=()=>game().club??=(mode==='daily'?newClub(date):freshClub())
 function freshClub(){
@@ -92,10 +96,10 @@ function clubClock(){
 function renderClub(){
  const g=club(),i=g.index,p=g.puzzles[i],a=g.answers[i],score=clubScore(g)
  const intro=i<0,done=i===levels.length,active=!intro&&!done&&!a
- $('#questions').textContent=intro?'Six puzzles':done?'Your result':'Puzzle '+(i+1)+' of 6'
+ const progress=intro?'Six puzzles':done?'Your result':'Puzzle '+(i+1)+' of 6'
  $('#scoreLabel').textContent='Correct'
  $('#score').textContent=score
- $('#max').textContent='/ 6'
+ $('#max').textContent='/6'
  const lights=intro?100:done?Math.round(100*score/6):p.level
  showArena(intro?'1%':done?score+'/6':p.level+'%',intro?'FINAL':done?'CORRECT':'LEVEL',lights)
  const track='<ol class="track" aria-label="Difficulty levels">'+levels.map((v,j)=>{
@@ -103,12 +107,13 @@ function renderClub(){
   const state=result?(result.correct?'solved':'missed'):j===i?'here':''
   return '<li class="'+state+'" '+(j===i?'aria-current="step"':'')+'>'+(result?(result.correct?'✓ ':'× '):'')+v+'%</li>'
  }).join('')+'</ol>'
+ $('#questions').innerHTML=progress+track
  let html
  if(intro){
-  html='<div class="intro"><h1>One in <em>100</em></h1><p>Pick the right answer from four. The puzzles get harder as the lights go out.</p>'+track+'<p>Even if you slip up, you still get a go at the 1% puzzle.</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30s each':'Untimed')+'</span></div></div>'
+  html='<div class="intro"><h1>One in <em>100</em></h1><p>Six puzzles, four answers to choose from. They get trickier as the lights go out.</p><p>Get one wrong? You still get a go at the 1% question.</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30 seconds each':'Untimed')+'</span></div></div>'
  }else if(done){
   const final=g.answers.at(-1).correct
-  html='<div class="result"><small>'+(final?'1% puzzle solved':'Six puzzles complete')+'</small><h2>'+(score===6?'A perfect six!':score+' out of 6')+'</h2>'+track+
+  html='<div class="result"><small>'+(final?'1% puzzle solved':'Six puzzles complete')+'</small><h2>'+(score===6?'A perfect six!':score+' out of 6')+'</h2>'+
   '<p>'+(final?'You cracked the toughest one.':score?'Your toughest solve was the '+levels[g.answers.map(a=>a.correct).lastIndexOf(true)]+'% puzzle.':'Try an untimed round in practice to work through the clues.')+'</p><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('clubNew','New quiz','refresh','primary'))+'</div></div>'
  }else{
   const title=a?(a.correct?'Correct!':a.choice===null?'Time’s up!':'Not quite'):p.level===1?'The final puzzle':p.level+'% puzzle'
@@ -122,7 +127,7 @@ function renderClub(){
  }
  board.innerHTML=html
  under.className=''
- under.innerHTML=lightweight('help','How to play')+'<span>Percentages show difficulty</span>'+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
+ under.innerHTML=(intro?'<span>Percentages show difficulty</span>':'')+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
  clubClock();save()
 }
 function answerClub(owner,choice){
@@ -153,7 +158,7 @@ function numberBoard(r){
 }
 function resultBoard(g,type){
  const r=g[type],res=r.result,letters=type==='letters',done=finished(g)
- const title=res.reason==='pass'?'Round skipped':res.reason==='time'?'Time’s up!':res.score===10?'Spot on!':res.score>0?'Nicely played!':'Round complete'
+ const title=res.reason==='pass'?'Round skipped':res.reason==='time'?'Time’s up!':res.score===10?'Spot on!':letters&&res.word?res.word.length+' letters':!letters&&res.value!==null?Math.abs(res.value-r.target)+' away':'Round complete'
  const label=letters?'Letters':'Numbers'
  const detail=letters?
  (res.word?'You played <strong>'+res.word+'</strong>. ':'')+'Longest '+(res.best.length>1?'words include':'word')+' <strong>'+res.best.join(', ')+'</strong>':
@@ -198,15 +203,17 @@ function render(){
   scenery.innerHTML=backdrop(section)
  }
  for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
- $('.stage').classList.toggle('isPlaying',isClub()?club().index>=0:!!(r.started&&!r.result))
+ $('.stage').classList.toggle('isPlaying',isClub()?club().index>=0:!!r.started)
  if(isClub()){renderClub();return}
  for(const type of ['letters','numbers']){
-  const tab=$('[data-act='+type+']')
-  tab.innerHTML=(g[type].result?icon('check'):'')+(type==='letters'?'Letters':'Numbers')
+  const tab=$('.tabs [data-act='+type+']')
+  const label=type==='letters'?'Letters':'Numbers'
+  const points=g[type].result?.score??'–'
+  tab.innerHTML='<span>'+label+'</span><i></i><b>'+points+'</b><small>/10</small>'
  }
- $('#scoreLabel').textContent='Score'
- $('#score').textContent=String(total(g)).padStart(2,'0')
- $('#max').textContent='/ 20'
+ $('#scoreLabel').textContent='Total'
+ $('#score').textContent=g.letters.result||g.numbers.result?total(g):'–'
+ $('#max').textContent='/20'
  board.innerHTML=r.result?resultBoard(g,round):!r.started?intro():round==='letters'?letterBoard(r):numberBoard(r)
  hints();clock();save()
 }
