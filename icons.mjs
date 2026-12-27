@@ -7,7 +7,6 @@ gear:'<path d="m10 2-.6 2.1-2.3 1.3L5 5 3 8.4 4.5 10v3.8L3 15.6 5 19l2.3-.4 2.1 
 abc:'<path d="m1 18 5.5-13L12 18M3 14h7m12-4v8m0-4a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/>',
 calc:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/>',
 star:'<path fill="#ffd452" stroke="#ffdc61" d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1z"/>',
-clock:'<circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 1.5M10 2h4M12 2v3m6.5 2 1.7-1.8"/>',
 shuffle:'<path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.7 4.7-3.3M14 9c1-1.5 2.3-3 5-3h2m-3-3 3 3-3 3"/>',
 delete:'<path d="M9 5h11q2 0 2 2v10q0 2-2 2H9l-7-7zm2.5 4.5 5 5m0-5-5 5"/>',
 check:'<path d="m4 12 5 5L20 6" stroke-width="2.8"/>',

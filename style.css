@@ -66,17 +66,12 @@ textarea{width:100%;font:inherit;min-height:116px}
 body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.075;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E") 0 0/160px}
 body.club{--accent:#00665c}
 .stage{overflow-anchor:none}
-.studio{display:grid;grid-template-columns:47% 51%;gap:2%;position:relative;align-items:center;padding:clamp(24px,3vw,46px) 0}
-#board{min-width:0;grid-column:1;grid-row:1;padding-left:4%;overflow-wrap:anywhere}
-.instrument{grid-column:2;grid-row:1;width:100%;aspect-ratio:600/530;position:relative;pointer-events:none;user-select:none}
-#scenery,#still{position:absolute;inset:0}
-.instrument svg{display:block;width:100%;height:auto}
-#dial{position:absolute;left:26.5%;top:15.09%;width:58%}
-#digital{font-variant-numeric:tabular-nums}
-.club #dial{left:28.5%;top:26.79%;width:40%}
-.intro p,.result p,.explanation,.picked{font-size:clamp(1.04rem,1.42vw,1.24rem);max-width:40ch;line-height:1.48;text-wrap:pretty}
+#board{width:min(100%,600px);margin:auto;text-align:center;overflow-wrap:anywhere;padding:clamp(54px,8vh,90px) 0}
+.intro p,.result p,.explanation,.picked{margin-inline:auto}
+.start,.actions,.ops,.proof,.work{justify-content:center}
+.intro p,.result p,.explanation,.picked{font-size:clamp(1.04rem,1.42vw,1.24rem);max-width:46ch;line-height:1.48;text-wrap:balance}
 .intro p+p,.result p+p,.picked,.explanation{margin-top:12px}
-.nameTiles{margin:0 0 34px;width:100%;max-width:475px}
+.nameTiles{margin:0 auto 36px;width:100%;max-width:475px}
 .nameTiles span{display:grid;grid-template-columns:repeat(7,1fr);gap:1.65%;transform:rotate(-1.7deg)}
 .nameTiles b,.tile{display:grid;place-items:center;border:2px solid var(--ink);color:#fffbee;background:#2356a5;box-shadow:1px 4px 0 var(--ink);border-radius:3px;font-family:Outfit,sans-serif;font-weight:650;line-height:1}
 .nameTiles b{aspect-ratio:.82;font-size:clamp(2rem,3.75vw,2.95rem);box-shadow:1px 4px 0 var(--ink),inset 0 2px 0 #ffffff35}
@@ -87,21 +82,16 @@ body.club{--accent:#00665c}
 .nameTiles b:nth-child(5){transform:translateY(-2%) rotate(-2deg)}
 .nameTiles b:nth-child(6){transform:translateY(4%)}
 .nameTiles b:last-child{transform:rotate(8deg) translateY(-5%)}
-.club .intro h1{font:770 clamp(3.6rem,6.5vw,5.75rem)/1 Brand,Georgia,serif;letter-spacing:-.065em;color:var(--accent);margin:0 0 24px;transform:rotate(-3deg);transform-origin:left bottom}
+.club .intro h1{font:770 clamp(3.6rem,6.5vw,5.75rem)/1 Brand,Georgia,serif;letter-spacing:-.065em;color:var(--accent);margin:0 0 24px;transform:rotate(-3deg);transform-origin:center}
 .club .intro em{font:inherit;color:var(--ink);text-shadow:3px 3px #ffc24e}
 .start{gap:24px;margin-top:32px;flex-wrap:wrap}
 .startnote{display:inline-flex;align-items:center;gap:6px;font-weight:550}
-.startnote .icon{width:1.22em}
 .start button:not(.key){font:560 1.18rem Brand,Georgia,serif;letter-spacing:-.02em;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px;min-height:44px}
 .start button:not(.key):hover{color:var(--accent)}
-#still{transform:translate(-1%,1%)}
-.club #still{transform:translate(-1%,1%) scale(.94);transform-origin:left bottom}
-.club .steam{transform:translate(-31px,8px);fill:#283652}
 .club .intro h1{word-spacing:.055em}
 @media(min-width:761px) and (max-height:815px){
  .bar{height:94px}.brand{font-size:3.24rem}.heading{height:54px}
- .studio{padding-block:24px}
- .instrument{max-width:calc(100svh - 292px);min-width:340px;justify-self:center}
+ #board{padding-block:48px}
  .tally{min-height:65px}
  footer{padding-block:17px}
 }
@@ -158,8 +148,8 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
 .ops .key{font-size:1.6rem;width:60px;padding:0}
 .work,.proof{margin-top:19px;gap:6px;flex-wrap:wrap}
 .work span,.proof b{background:#17233b0f;padding:5px 9px;font-weight:600}
-.clubTitle{display:flex;align-items:center;justify-content:space-between;min-height:36px}
-#remaining{font:650 1.42rem Outfit;color:var(--accent);font-variant-numeric:tabular-nums}
+.roundTitle{display:flex;align-items:center;justify-content:space-between;min-height:38px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:18px;font-weight:550}
+#remaining{font:650 1.65rem Outfit;color:var(--accent);font-variant-numeric:tabular-nums}
 #remaining.urgent{color:#aa2919}
 .challenge h1{font-size:clamp(1.5rem,2.2vw,1.98rem);margin:12px 0 20px}
 .clue{padding:12px 6px;color:var(--accent);border-block:1px solid var(--rule);text-align:center;white-space:pre-wrap;letter-spacing:.05em;font:600 clamp(1.25rem,2vw,1.75rem) Outfit;overflow-wrap:normal}
@@ -171,8 +161,6 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
  header,main,footer{width:94%}
  .brand{font-size:3.25rem}
  .bar{height:98px}
- .studio{grid-template-columns:48% 50%;padding:40px 0}
- #board{padding-left:1%}
  .key,.key.primary{padding-inline:12px}
  .start{gap:14px}
  .start .key.primary{font-size:1rem;min-height:50px}
@@ -198,22 +186,12 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
  .modes{grid-row:3;gap:14px;justify-self:end}
  .modes button{font-size:.87rem;gap:5px;height:45px}
  .modes button:before{width:12px;height:12px}
- .studio{display:flex;flex-direction:column;gap:20px;padding:4px 0 30px}
- .instrument{width:min(92%,clamp(208px,32svh,310px));margin-right:5%}
- .isPlaying .instrument{width:min(74%,clamp(155px,23svh,235px))}
- .isPlaying #still,body:not(.club) .isPlaying #scenery{display:none}
- body:not(.club) .isPlaying .instrument{width:clamp(115px,17svh,150px);aspect-ratio:1;margin:0}
- body:not(.club) .isPlaying #dial{inset:0;width:100%;border-radius:50%;box-shadow:0 0 0 3px var(--ink),0 0 0 7px #255aa0,0 0 0 9px var(--ink)}
- .isPlaying .studio{padding-top:14px;gap:21px}
- .isPlaying #digital{font-size:35px}
- .club .isPlaying .instrument{margin:0}
- #board{width:100%;text-align:center;padding:0}
+ #board{padding-block:clamp(33px,6vh,52px)}
  .nameTiles{width:89%;max-width:370px;margin:0 auto 24px}
  .nameTiles b{font-size:clamp(1.5rem,7vw,2rem);border-width:1.5px;box-shadow:1px 2px var(--ink)}
  .club .intro h1{font-size:clamp(3.1rem,12vw,4rem);margin-bottom:18px;transform-origin:center}
- .intro p,.result p,.explanation,.picked{margin-inline:auto;font-size:1rem;line-height:1.4;text-wrap:balance}
+ .intro p,.result p,.explanation,.picked{font-size:1rem;line-height:1.4}
  .intro p+p,.result p+p{margin-top:7px}
- .start,.actions,.ops,.proof,.work{justify-content:center}
  .start{margin-top:19px;gap:17px}
  .start button:not(.key){font-size:1.03rem}
  .start .key.primary{min-height:47px;font-size:1rem;gap:10px}
@@ -240,7 +218,7 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
  .track{gap:4px;width:100%}
  .track li{min-width:0;white-space:normal}
  .track li{font-size:clamp(.67rem,2.85vw,.95rem);padding:2px 0}
- .clubTitle{min-height:26px}
+ .roundTitle{margin-bottom:14px}
  .challenge h1{font-size:clamp(1.23rem,5vw,1.46rem);margin:8px 0 15px}
  .choices{margin:16px 0 0;gap:9px}
  .choices button{font-size:1rem;min-height:48px;padding:7px 9px}
@@ -271,7 +249,7 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
  .tools button{width:32px}
  nav button{font-size:.94rem;gap:4px}
  .modes{gap:9px}.modes button,.date{font-size:.77rem}
- .key .icon,.startnote .icon{display:none}
+ .key .icon{display:none}
  .key,.key.primary{font-size:.89rem;padding-inline:9px}
  .start{gap:10px}
  .start .primary:after{display:none}

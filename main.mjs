@@ -1,14 +1,11 @@
 import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs'
-import {showDial,showArena} from './dial.mjs?v=3'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
-import {backdrop,foreground} from './studio.mjs?v=3'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
 const dialog=$('dialog'), board=$('#board'), under=$('#below')
 all('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
 
-$('#still').innerHTML=foreground()
 const key='teatime:v1'
 let data={},storageOK=true
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{storageOK=false}
@@ -85,13 +82,15 @@ function freshClub(){
  const daily=data.daily.club??=newClub(date)
  return newClub(practiceKey(),[...daily.puzzles,...(data.practice?.club?.puzzles||[])].map(p=>p.kind))
 }
-function clubClock(){
- const g=club(),timer=$('#remaining')
- if(!timer||!g.deadline)return
- const ms=Math.min(30000,Math.max(0,g.deadline-Date.now()))
- timer.textContent=Math.ceil(ms/1000)+'s'
- timer.classList.toggle('urgent',ms<=5000)
- $('#arc').setAttribute('stroke-dasharray',ms/300+' 100')
+const timerMarkup='<span id="remaining" role="timer" aria-label="Time remaining"></span>'
+function updateTimer(){
+ const timer=$('#remaining')
+ if(!timer)return
+ const deadline=isClub()?club().deadline:current().deadline
+ const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000))
+ const label=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ if(timer.textContent!==label)timer.textContent=label
+ timer.classList.toggle('urgent',seconds<=5)
 }
 function renderClub(){
  const g=club(),i=g.index,p=g.puzzles[i],a=g.answers[i],score=clubScore(g)
@@ -100,8 +99,6 @@ function renderClub(){
  $('#scoreLabel').textContent='Correct'
  $('#score').textContent=score
  $('#max').textContent='/6'
- const lights=intro?100:done?Math.round(100*score/6):p.level
- showArena(intro?'1%':done?score+'/6':p.level+'%',intro?'FINAL':done?'CORRECT':'LEVEL',lights)
  const track='<ol class="track" aria-label="Difficulty levels">'+levels.map((v,j)=>{
   const result=g.answers[j]
   const state=result?(result.correct?'solved':'missed'):j===i?'here':''
@@ -110,14 +107,14 @@ function renderClub(){
  $('#questions').innerHTML=progress+track
  let html
  if(intro){
-  html='<div class="intro"><h1>One in <em>100</em></h1><p>Six puzzles, four answers to choose from. They get trickier as the lights go out.</p><p>Get one wrong? You still get a go at the 1% question.</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+icon('clock')+(data.options.clubTimed?'30 seconds each':'Untimed')+'</span></div></div>'
+  html='<div class="intro"><h1>One in <em>100</em></h1><p>Six puzzles, each a little trickier than the last. Pick one of four answers.</p><p>Get one wrong? You still get a go at the 1% question.</p><div class="start">'+button('clubNext','OK, start quiz','','primary')+'<span class="startnote">'+(data.options.clubTimed?'30 seconds each':'Untimed')+'</span></div></div>'
  }else if(done){
   const final=g.answers.at(-1).correct
   html='<div class="result"><small>'+(final?'1% puzzle solved':'Six puzzles complete')+'</small><h2>'+(score===6?'A perfect six!':score+' out of 6')+'</h2>'+
   '<p>'+(final?'You cracked the toughest one.':score?'Your toughest solve was the '+levels[g.answers.map(a=>a.correct).lastIndexOf(true)]+'% puzzle.':'Try an untimed round in practice to work through the clues.')+'</p><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('clubNew','New quiz','refresh','primary'))+'</div></div>'
  }else{
   const title=a?(a.correct?'Correct!':a.choice===null?'Time’s up!':'Not quite'):p.level===1?'The final puzzle':p.level+'% puzzle'
-  html='<div class="challenge"><div class="clubTitle"><span class="overline">'+title+'</span>'+(active&&g.deadline?'<span id="remaining" role="timer"></span>':'')+'</div><h1>'+p.prompt+'</h1>'+(p.clue?'<div class="clue">'+p.clue+'</div>':'')
+  html='<div class="challenge"><div class="roundTitle"><span class="overline">'+title+'</span>'+(active&&g.deadline?timerMarkup:'')+'</div><h1>'+p.prompt+'</h1>'+(p.clue?'<div class="clue">'+p.clue+'</div>':'')
   if(active){
    html+='<div class="choices">'+p.choices.map((choice,j)=>button('clubChoose','<b>'+'ABCD'[j]+'</b>'+choice,'','','data-i="'+j+'"')).join('')+'</div>'
   }else{
@@ -128,7 +125,7 @@ function renderClub(){
  board.innerHTML=html
  under.className=''
  under.innerHTML=(intro?'<span>Percentages show difficulty</span>':'')+(mode==='practice'&&!done?lightweight('new','New quiz'):'')
- clubClock();save()
+ updateTimer();save()
 }
 function answerClub(owner,choice){
  const g=owner.club,a=choose(g,choice,Date.now())
@@ -197,13 +194,7 @@ function render(){
  document.title='Teatime | '+(isClub()?'One in 100':'Daily Double')
  const [weekday,calendar]=dateText().split(', ')
  $('#date').innerHTML='<b>'+weekday+'</b> '+calendar
- const scenery=$('#scenery')
- if(scenery.dataset.game!==section){
-  scenery.dataset.game=section
-  scenery.innerHTML=backdrop(section)
- }
  for(const b of all('nav button,.tabs button,.modes button'))b.setAttribute('aria-pressed',[mode,round,section].includes(b.dataset.act))
- $('.stage').classList.toggle('isPlaying',isClub()?club().index>=0:!!r.started)
  if(isClub()){renderClub();return}
  for(const type of ['letters','numbers']){
   const tab=$('.tabs [data-act='+type+']')
@@ -214,15 +205,14 @@ function render(){
  $('#scoreLabel').textContent='Total'
  $('#score').textContent=g.letters.result||g.numbers.result?total(g):'–'
  $('#max').textContent='/20'
- board.innerHTML=r.result?resultBoard(g,round):!r.started?intro():round==='letters'?letterBoard(r):numberBoard(r)
- hints();clock();save()
-}
-function clock(){
- if(isClub()){clubClock();return}
- const r=current()
- const deadline=!r.result&&r.deadline||null
- const value=r.result?r.result.seconds:deadline?60:r.started||!data.options.timed?null:60
- showDial(deadline&&matchMedia('(prefers-reduced-motion: reduce)').matches?Math.ceil((deadline-Date.now())/1000):value,deadline)
+ if(r.result)board.innerHTML=resultBoard(g,round)
+ else if(!r.started)board.innerHTML=intro()
+ else{
+  const label=round==='letters'?'Letters':'Numbers'
+  const heading='<div class="roundTitle"><span class="overline">'+label+'</span>'+(r.deadline?timerMarkup:'Untimed')+'</div>'
+  board.innerHTML=heading+(round==='letters'?letterBoard(r):numberBoard(r))
+ }
+ hints();updateTimer();save()
 }
 function start(r){
  if(r.started||r.result||(round==='letters'&&!words))return
@@ -275,7 +265,7 @@ function tick(){
    if(!r.result&&r.deadline&&Date.now()>=r.deadline)finish(g,type,'time')
   }
  }
- clock()
+ updateTimer()
 }
 function tile(i){
  const r=current()
