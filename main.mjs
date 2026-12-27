@@ -1,4 +1,4 @@
-import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs'
+import {levels,newClub,nextPuzzle,choose,clubScore} from './club.mjs?v=5'
 import {createGame,ukDate,shuffle,wordScore,numberScore,longest,calculate,mixes} from './engine.mjs'
 import {icon} from './icons.mjs'
 import {showSponsor} from './sponsor.mjs'
@@ -18,6 +18,10 @@ const isClub=()=>section==='club'
 let date=ukDate(),mode=data.mode==='practice'&&data.practice?'practice':'daily',round=data.round==='numbers'?'numbers':'letters',words=null,alertTimeout,audio
 const practiceKey=()=> 'practice-'+Date.now()+'-'+Math.random()
 if(data.daily?.key!==date){data.daily=createGame(date);if(mode==='daily')round='letters'}
+// Refresh old previews only. A quiz already under way keeps its own cards.
+for(const slot of [data.daily,data.practice]){
+ if(slot?.club?.index===-1&&typeof slot.club.puzzles?.[0]?.kind==='number')delete slot.club
+}
 const game=()=>data[mode], current=()=>game()[round]
 const other=()=>round==='letters'?'numbers':'letters'
 const total=g=>(g.letters.result?.score||0)+(g.numbers.result?.score||0)
@@ -114,7 +118,8 @@ function renderClub(){
   '<p>'+(final?'You cracked the toughest one.':score?'Your toughest solve was the '+levels[g.answers.map(a=>a.correct).lastIndexOf(true)]+'% puzzle.':'Try an untimed round in practice to work through the clues.')+'</p><div class="actions">'+(mode==='daily'?button('share','Share score','share')+button('practice','Play practice','dice','primary'):button('clubNew','New quiz','refresh','primary'))+'</div></div>'
  }else{
   const title=a?(a.correct?'Correct!':a.choice===null?'Time’s up!':'Not quite'):p.level===1?'The final puzzle':p.level+'% puzzle'
-  html='<div class="challenge"><div class="roundTitle"><span class="overline">'+title+'</span>'+(active&&g.deadline?timerMarkup:'')+'</div><h1>'+p.prompt+'</h1>'+(p.clue?'<div class="clue">'+p.clue+'</div>':'')
+  const diagram=p.diagram?(p.clue.split('\n').some(row=>row.length>18)?' diagram compact':' diagram'):''
+  html='<div class="challenge'+(p.prompt.length>90?' longPrompt':'')+'"><div class="roundTitle"><span class="overline">'+title+'</span>'+(active&&g.deadline?timerMarkup:'')+'</div><h1>'+p.prompt+'</h1>'+(p.clue?'<div class="clue'+diagram+'">'+p.clue+'</div>':'')
   if(active){
    html+='<div class="choices">'+p.choices.map((choice,j)=>button('clubChoose','<b>'+'ABCD'[j]+'</b>'+choice,'','','data-i="'+j+'"')).join('')+'</div>'
   }else{
@@ -136,7 +141,7 @@ function answerClub(owner,choice){
  }else save()
 }
 function clubHelp(){
- modal('One in 100','<p>Six logic puzzles build up to the 1% question. The percentages describe difficulty and are estimates. Each correct answer is worth one point.</p><p>Choose A, B, C or D by tapping or pressing the matching key. A choice locks in straight away. You can still try the next puzzle if you miss one.</p><p>Press OK to start. The 30-second clock keeps running if you leave. Take as long as you like to read the explanation. Switch off the timer in Settings before the next puzzle for untimed play.</p><p>The daily challenge changes at midnight UK time. Practice has separate puzzles and unlimited retries.</p>'+ok())
+ modal('One in 100','<p>Six puzzles build up to the 1% question. Each day mixes wordplay, visual puzzles, codes, deduction, everyday problems and numbers. The percentages describe difficulty and are estimates. Each correct answer is worth one point.</p><p>Choose A, B, C or D by tapping or pressing the matching key. A choice locks in straight away. You can still try the next puzzle if you miss one.</p><p>Press OK to start. The 30-second clock keeps running if you leave. Take as long as you like to read the explanation. Switch off the timer in Settings before the next puzzle for untimed play.</p><p>The daily challenge changes at midnight UK time. Practice has separate puzzles and unlimited retries.</p>'+ok())
 }
 function letterBoard(r){
  return '<p class="prompt">Make the longest word you can.</p><div class="rack">'+

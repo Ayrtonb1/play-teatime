@@ -263,3 +263,7 @@ dialog h2,.result h2{font:650 2.15rem/1.13 Fraunces,Georgia,serif;letter-spacing
  .choices button{font-size:.9rem;padding-inline:6px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.challenge.longPrompt h1{font-size:clamp(1.12rem,3vw,1.52rem);line-height:1.28}
+.clue.diagram{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0;font-size:clamp(1rem,5vw,1.6rem);line-height:1.28;white-space:pre}
+.clue.diagram.compact{font-size:clamp(.8rem,4vw,1.4rem)}
+.choices button{min-width:0;overflow-wrap:anywhere;white-space:normal}
